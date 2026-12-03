@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Archives de l’humanité — Amadeus</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script src="catalogue.js" type="module"></script>
+</head>
+<body>
+  <main class="archives">
+    <header class="entete">
+      <div class="identite">
+        <h1>Archives de l’humanité</h1>
+        <span>2006–2046</span>
+      </div>
+      <nav class="onglets" aria-label="Cartes d’exploration">
+        <button type="button" data-axe="annee" aria-pressed="true">Temps</button>
+        <button type="button" data-axe="pays" aria-pressed="false">Monde</button>
+        <button type="button" data-axe="categorie" aria-pressed="false">Domaines</button>
+      </nav>
+      <p class="exemples">Fiches fictives</p>
+    </header>
+
+    <div class="exploration" data-axe="annee">
+      <div class="carte">
+        <canvas aria-hidden="true"></canvas>
+        <div class="reperes" role="group" aria-label="Repères de la carte"></div>
+      </div>
+      <section class="fiche" aria-label="Sélection" aria-live="polite">
+        <p class="fiche-meta"></p>
+        <h2></h2>
+        <ul class="expositions" aria-label="Expositions de la sélection"></ul>
+        <p class="resume"></p>
+      </section>
+    </div>
+
+    <footer class="navigation">
+      <div class="index" role="group" aria-label="Sélectionner un repère"></div>
+      <div class="commandes">
+        <button type="button" data-deplacement="-1">← Précédent</button>
+        <p class="aide"></p>
+        <button type="button" data-deplacement="1">Suivant →</button>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>
