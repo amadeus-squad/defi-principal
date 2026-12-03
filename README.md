@@ -84,3 +84,15 @@ les actions transmises au reste du musée.
 `MuseumControls` et `ExhibitionList` correspondent aux entrées `Controls`
 et `List` de `MuseumScreens`. Le lien `SkipLink` peut cibler
 `exhibitionListContentId` sur la page de la liste.
+
+## Aperçu des fiches, des livres et du retour en 2026
+
+Lancer `npm run dev` et ouvrir `/examples/fiches-livres-fin/`. Choisir
+« Atelier de l’eau » pour voir la fiche illustrée puis parcourir le livre.
+La démonstration utilise le store du musée, des expositions fictives et
+des noms d’équipe provisoires.
+
+`MuseumDetails` et `Ending` correspondent aux entrées `Details` et `Ending`
+de `MuseumScreens`. Fournir le catalogue via la propriété facultative
+`relatedCatalogue` pour afficher les titres et les types des expositions liées.
+`RestoredMemories` reçoit les expositions et les identifiants restaurés du store.

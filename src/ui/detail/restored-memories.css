@@ -1,0 +1,19 @@
+.restored-memories {
+  padding-block: 1rem;
+  border-block-start: 1px solid #514439;
+  color: #f0e5d6;
+  font: 0.93rem/1.5 system-ui, sans-serif;
+}
+
+.restored-memories h2 {
+  margin: 0 0 0.55rem;
+  font: 500 0.75rem/1.5 ui-monospace, monospace;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.restored-memories ul { margin: 0; padding: 0; list-style: none; }
+.restored-memories li { margin-block-end: 0.6rem; padding-inline-start: 0.6rem; border-inline-start: 1px solid #ff8962; }
+.restored-memories li[data-kind="prospective"] { border-inline-start-color: #86d0e4; }
+.restored-memories p { margin: 0; }
+.restored-memories small, .restored-memories__fragment { color: #c8b9aa; }
