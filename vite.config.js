@@ -10,7 +10,7 @@ export default defineConfig({
       'virtual:donnees-apercu-catalogue': fileURLToPath(new URL('./tests/fixtures/donnees-apercu.js', import.meta.url)),
     },
     coverage: {
-      include: ['src/**/*.{js,jsx,ts,tsx}', 'scripts/**/*.js', 'examples/**/*.js'],
+      include: ['src/**/*.{js,jsx,ts,tsx}', 'scripts/**/*.js', 'examples/**/*.{js,jsx,ts,tsx}'],
       // SonarCloud requires 80% coverage on new code; hold every file to it.
       thresholds: { lines: 80, perFile: true },
     },

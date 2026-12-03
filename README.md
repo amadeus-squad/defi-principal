@@ -73,3 +73,14 @@ Les cartes peuvent importer `catalogue`, `filtrerExpositions` et
 `grouperExpositions` depuis `src/data/index.js`. Les filtres fournis se
 cumulent. Le regroupement renvoie une `Map` triée des groupes peuplés et
 inclut une fiche multinationale dans chacun de ses pays.
+
+## Aperçu de l’interface et du mode texte
+
+Lancer `npm run dev` et ouvrir `/examples/interface-texte/` pour essayer les
+commandes et parcourir les six expositions fictives. La liste HTML permet de
+tester chaque mode dans cet aperçu. La fiche et le retour en 2026 simulent
+les actions transmises au reste du musée.
+
+`MuseumControls` et `ExhibitionList` correspondent aux entrées `Controls`
+et `List` de `MuseumScreens`. Le lien `SkipLink` peut cibler
+`exhibitionListContentId` sur la page de la liste.
