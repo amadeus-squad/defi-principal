@@ -4,6 +4,8 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Mesh,
+  Points,
+  PointsMaterial,
   Scene,
   ShaderMaterial,
   Vector2,
@@ -11,17 +13,18 @@ import {
 import { mountCursorScene } from './cursorScene'
 import { portalFragment, portalVertex } from './portalMaterial'
 
-const halfWidth = 0.36
-const openingHeight = 4.1
-const wallDepth = 0.55
-const surfaces = { background: 0, wall: 1, floor: 2, recess: 3, haze: 4, frame: 5, aperture: 6 } as const
+const floorHeight = -3.2
+const slitBottom = floorHeight + 0.3
+const slitHeight = 8.2
+const slitHalfWidth = 0.85
+const surfaces = { slit: 0, slab: 1, floor: 2, haze: 3 } as const
+type Point = [number, number, number]
 
-function buildPortal(scene: Scene) {
+function buildChamber() {
   const positions: number[] = []
   const colors: number[] = []
-  const indices: number[] = []
   const surfaceKinds: number[] = []
-  type Point = [number, number, number]
+  const indices: number[] = []
 
   function quad(surface: keyof typeof surfaces, hex: number, a: Point, b: Point, c: Point, d: Point) {
     const start = positions.length / 3
@@ -34,31 +37,31 @@ function buildPortal(scene: Scene) {
     indices.push(start, start + 1, start + 2, start, start + 2, start + 3)
   }
 
-  const left = -halfWidth
-  const right = halfWidth
-  const top = openingHeight
-  const back = -wallDepth
-  const wall = 0x10151c
-  const recess = 0x20303b
-  const frame = 0x243543
-  const frameOuter = halfWidth + 0.17
-  const frameTop = top + 0.17
-  const frameFront = 0.018
+  function slab(x: number, z: number, width: number, tint: number) {
+    const left = x - width / 2
+    const right = x + width / 2
+    const front = z + 0.29
+    const back = z - 0.29
+    const top = 8.5
 
-  // Draw back to front where the translucent wall and haze overlap solid surfaces.
-  quad('background', 0x0e1723, [-20, 0, -2], [20, 0, -2], [20, 10, -2], [-20, 10, -2])
-  quad('aperture', 0xffffff, [left, 0, back], [right, 0, back], [right, top, back], [left, top, back])
-  quad('recess', recess, [left, 0, 0], [left, 0, back], [left, top, back], [left, top, 0])
-  quad('recess', recess, [right, 0, back], [right, 0, 0], [right, top, 0], [right, top, back])
-  quad('recess', recess, [left, top, 0], [right, top, 0], [right, top, back], [left, top, back])
-  quad('floor', 0x0a1119, [-20, 0, back], [20, 0, back], [20, 0, 25], [-20, 0, 25])
-  quad('wall', wall, [-20, 0, 0], [left, 0, 0], [left, 10, 0], [-20, 10, 0])
-  quad('wall', wall, [right, 0, 0], [20, 0, 0], [20, 10, 0], [right, 10, 0])
-  quad('wall', wall, [left, top, 0], [right, top, 0], [right, 10, 0], [left, 10, 0])
-  quad('frame', frame, [-frameOuter, 0, frameFront], [left, 0, frameFront], [left, frameTop, frameFront], [-frameOuter, frameTop, frameFront])
-  quad('frame', frame, [right, 0, frameFront], [frameOuter, 0, frameFront], [frameOuter, frameTop, frameFront], [right, frameTop, frameFront])
-  quad('frame', frame, [left, top, frameFront], [right, top, frameFront], [right, frameTop, frameFront], [left, frameTop, frameFront])
-  quad('haze', 0xffffff, [-4, 0, 0.04], [4, 0, 0.04], [4, 7, 0.04], [-4, 7, 0.04])
+    quad('slab', tint, [left, floorHeight, front], [right, floorHeight, front], [right, top, front], [left, top, front])
+    quad('slab', 0x13100d, [left, floorHeight, back], [left, floorHeight, front], [left, top, front], [left, top, back])
+    quad('slab', 0x13100d, [right, floorHeight, front], [right, floorHeight, back], [right, top, back], [right, top, front])
+  }
+
+  quad('floor', 0x141311, [-32, floorHeight, -24], [32, floorHeight, -24], [32, floorHeight, 18], [-32, floorHeight, 18])
+  const slitTop = slitBottom + slitHeight
+  quad('slit', 0xffffff, [-slitHalfWidth, slitBottom, 0], [slitHalfWidth, slitBottom, 0], [slitHalfWidth, slitTop, 0], [-slitHalfWidth, slitTop, 0])
+
+  for (const side of [-1, 1]) {
+    slab(side * 3.4, -4.3, 2.5, 0x090808)
+    slab(side * 8.5, -2.0, 4.5, 0x0c0b09)
+    slab(side * 5.0, -1.12, 3.4, 0x0c0a08)
+    slab(side * 2.6, -0.31, 2.2, 0x0d0b09)
+  }
+
+  // A single translucent layer provides both the light around the slit and low haze.
+  quad('haze', 0xffffff, [-20, floorHeight, 0.08], [20, floorHeight, 0.08], [20, 7, 0.08], [-20, 7, 0.08])
 
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
@@ -68,28 +71,61 @@ function buildPortal(scene: Scene) {
   const material = new ShaderMaterial({
     vertexShader: portalVertex,
     fragmentShader: portalFragment,
-    uniforms: { opening: { value: new Vector2(halfWidth, openingHeight) } },
+    uniforms: {
+      aperture: { value: new Vector2(slitHalfWidth, slitHeight) },
+      floorHeight: { value: floorHeight },
+      slitBottom: { value: slitBottom },
+    },
     vertexColors: true,
     side: DoubleSide,
     transparent: true,
     forceSinglePass: true,
   })
-  scene.add(new Mesh(geometry, material))
 
-  return () => {
-    geometry.dispose()
-    material.dispose()
+  return new Mesh(geometry, material)
+}
+
+function buildDust() {
+  const positions: number[] = []
+  let seed = 2046
+  function sample() {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+    return seed / 4294967296
   }
+
+  for (let index = 0; index < 185; index++) {
+    positions.push((sample() - 0.5) * 16, floorHeight + sample() * 9, -1 + sample() * 5)
+  }
+
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  return new Points(geometry, new PointsMaterial({
+    color: 0xcfa466,
+    size: 0.022,
+    transparent: true,
+    opacity: 0.70,
+    depthWrite: false,
+  }))
 }
 
 export function mountScene(host: HTMLDivElement, interactive: boolean) {
   return mountCursorScene(host, interactive, () => {
     const scene = new Scene()
-    scene.background = new Color(0x080809)
+    scene.background = new Color(0x050607)
+    const chamber = buildChamber()
+    const dust = interactive ? buildDust() : null
+    scene.add(chamber)
+    if (dust) scene.add(dust)
+
     return {
       scene,
-      view: { height: 1.58, distance: 8.8, targetHeight: 1.65, desktopFov: 40, mobileFov: 46 },
-      dispose: buildPortal(scene),
+      view: { height: 0.2, distance: 11, targetHeight: 0.3, desktopFov: 42, mobileFov: 45 },
+      dispose() {
+        chamber.geometry.dispose()
+        chamber.material.dispose()
+        dust?.geometry.dispose()
+        dust?.material.dispose()
+      },
     }
   })
 }

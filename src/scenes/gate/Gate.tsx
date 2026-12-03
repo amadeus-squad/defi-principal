@@ -16,7 +16,7 @@ export function Gate({ mode, onExplore }: ComponentProps<MuseumScreens['Gate']>)
       <div className="museum-gate__content">
         <NavigationHeading title="Où suis-je ?" />
         <button className="museum-nav__action museum-gate__action" type="button" onClick={onExplore}>
-          Explorer <span aria-hidden="true">→</span>
+          Explorer <span aria-hidden="true">↓</span>
         </button>
       </div>
     </main>
