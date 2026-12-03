@@ -13,7 +13,10 @@
   z-index: -2;
   overflow: hidden;
   pointer-events: none;
-  background: linear-gradient(#141416 73%, #0c0c0e 73%);
+  background:
+    repeating-linear-gradient(90deg, rgba(212, 220, 231, 0.09) 0 1px, transparent 1px 3.5rem),
+    repeating-linear-gradient(0deg, rgba(212, 220, 231, 0.09) 0 1px, transparent 1px 3.5rem),
+    linear-gradient(#141416 73%, #0c0c0e 73%);
 }
 
 .museum-gate__scene::before {
@@ -24,6 +27,7 @@
   block-size: 51%;
   transform: translateX(-50%);
   background: #fff4df;
+  box-shadow: 0 0 2.5rem rgba(255, 180, 105, 0.19);
   content: '';
 }
 
