@@ -1,0 +1,190 @@
+.museum-map {
+  background: radial-gradient(ellipse at 95% -20%, #263c41 0, var(--nav-background) 57%);
+}
+
+.museum-map__header > h1 {
+  margin-block: 0.6rem 1.6rem;
+}
+
+.museum-map__header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding-block-end: 1rem;
+  border-block-end: 1px solid var(--nav-line);
+}
+
+.museum-map__header a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 0.9rem;
+  border-radius: 0.25rem;
+  color: var(--nav-muted);
+  text-decoration: none;
+}
+
+.museum-map__header a:hover,
+.museum-map__header a[aria-current='page'] {
+  background-color: var(--nav-panel);
+  color: var(--nav-ink);
+}
+
+.museum-map__header a[aria-current='page'] {
+  box-shadow: inset 0 -2px var(--nav-accent);
+}
+
+.museum-timeline {
+  margin-block: 2.5rem 1rem;
+}
+
+.museum-timeline__scale {
+  position: relative;
+  block-size: 1px;
+  margin: 0 1.2rem 0.5rem;
+  background: var(--nav-line);
+}
+
+.museum-timeline__scale i {
+  position: absolute;
+  inset-block-start: -0.25rem;
+  inline-size: 0.55rem;
+  aspect-ratio: 1;
+  border-radius: 100%;
+  background: var(--nav-accent);
+  transform: translateX(-50%);
+}
+
+.museum-timeline__ticks {
+  display: flex;
+  justify-content: space-between;
+  color: var(--nav-muted);
+  font: 0.8rem/1.25 ui-monospace, monospace;
+}
+
+.museum-world {
+  position: relative;
+  aspect-ratio: 12 / 5;
+  margin-block-start: 1.5rem;
+  background: #101b20 url('./world.webp') center / 100% 100% no-repeat;
+  box-shadow: 0 0 0 1px var(--nav-line);
+}
+
+.museum-world button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 100%;
+  background: transparent;
+}
+
+.museum-world button::after {
+  content: '';
+  inline-size: 0.5rem;
+  aspect-ratio: 1;
+  border-radius: 100%;
+  background: var(--nav-accent);
+  box-shadow: 0 0 0 0.22rem rgba(140, 228, 212, 0.25);
+}
+
+.museum-world button:is(:hover, :focus-visible) {
+  z-index: 1;
+  background: var(--nav-panel);
+}
+
+.museum-map__groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.museum-map__groups[data-kind='categorie'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+.museum-map__groups button {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 5.8rem;
+  padding: 1rem;
+  border: 1px solid var(--nav-line);
+  border-radius: 0.4rem;
+  background: var(--nav-panel);
+  text-align: start;
+}
+
+.museum-map__groups button:not(:disabled):hover {
+  border-color: var(--nav-accent);
+}
+
+.museum-map__groups button:disabled {
+  border-style: dashed;
+  background: transparent;
+  color: var(--nav-muted);
+}
+
+.museum-map__group-title {
+  font-size: 1.13rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.museum-map__group-count {
+  color: var(--nav-muted);
+  font-size: 0.83rem;
+}
+
+.museum-constellation {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+  inline-size: 4rem;
+  block-size: 1.6rem;
+  margin-block-end: 0.3rem;
+}
+
+.museum-constellation i {
+  position: relative;
+  inline-size: 0.28rem;
+  aspect-ratio: 1;
+  border-radius: 100%;
+  background: var(--nav-accent);
+}
+
+.museum-constellation i:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  inline-size: 1.06rem;
+  block-size: 1px;
+  background: var(--nav-line);
+  transform: rotate(-19deg);
+  transform-origin: left center;
+}
+
+.museum-constellation i:nth-child(2)::after {
+  inline-size: 1.22rem;
+  transform: rotate(35deg);
+}
+
+.museum-constellation i:nth-child(2n) { transform: translateY(-0.35rem); }
+.museum-constellation i:nth-child(3n) { transform: translateY(0.35rem); }
+.museum-constellation i:nth-child(3)::after { transform: rotate(-35deg); }
+.museum-map li:nth-child(2n) .museum-constellation { transform: scaleY(-1); }
+.museum-map li:nth-child(3n) .museum-constellation { transform: rotate(-13deg); }
+.museum-map li:nth-child(4n) .museum-constellation i:nth-child(3) { inline-size: 0.45rem; }
+.museum-map [data-kind] button:disabled .museum-constellation { opacity: 0.45; }
+.museum-map[data-mode='text'] .museum-constellation { display: none; }
+.museum-map__header + p { margin-block-start: 1.5rem; }

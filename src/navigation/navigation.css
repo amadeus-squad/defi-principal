@@ -1,0 +1,100 @@
+.museum-nav {
+  --nav-background: #101719;
+  --nav-panel: #182328;
+  --nav-line: #46595c;
+  --nav-ink: #f3f2e9;
+  --nav-muted: #becbca;
+  --nav-accent: #8ce4d4;
+  --nav-prospective: #ffde99;
+  box-sizing: border-box;
+  min-block-size: 100svh;
+  background: var(--nav-background);
+  color: var(--nav-ink);
+  font: 1rem/1.55 system-ui, sans-serif;
+}
+
+.museum-nav *,
+.museum-nav *::before,
+.museum-nav *::after {
+  box-sizing: inherit;
+}
+
+.museum-nav__frame {
+  inline-size: min(100%, 78rem);
+  margin-inline: auto;
+  padding: clamp(1.25rem, 5vw, 4rem);
+}
+
+.museum-nav h1,
+.museum-nav h2,
+.museum-nav p {
+  margin: 0;
+}
+
+.museum-nav h1 {
+  max-inline-size: 22ch;
+  font: 500 clamp(2.4rem, 6vw, 5rem)/1.05 Georgia, serif;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.museum-nav button,
+.museum-nav a {
+  color: inherit;
+  font: inherit;
+}
+
+.museum-nav button:not(:disabled) {
+  cursor: pointer;
+}
+
+.museum-nav :is(button, a):focus-visible {
+  outline: 2px solid var(--nav-accent);
+  outline-offset: 4px;
+}
+
+.museum-nav h1:focus {
+  outline: none;
+}
+
+.museum-nav .museum-nav__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  min-block-size: 3rem;
+  padding: 0.65rem 1.1rem;
+  border: 1px solid transparent;
+  border-radius: 0.35rem;
+  background: var(--nav-accent);
+  color: #0c2723;
+  font-weight: 650;
+  text-align: start;
+}
+
+.museum-nav__action:hover {
+  filter: brightness(1.1);
+}
+
+.museum-nav__secondary {
+  min-block-size: 2.75rem;
+  padding: 0.4rem 0.1rem;
+  border: 0;
+  background: none;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.museum-nav__metadata {
+  color: var(--nav-muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.museum-nav__status {
+  color: var(--nav-prospective);
+  font-size: 0.82rem;
+}

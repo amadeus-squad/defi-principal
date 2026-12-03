@@ -1,0 +1,139 @@
+import { act, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import type { Root } from 'react-dom/client'
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { sampleAchievements } from '../app/fixtures'
+import { isFilterKind } from '../app/paths'
+import { Discovery } from '../scenes/gate/Discovery'
+import { Gate } from '../scenes/gate/Gate'
+import { ArchiveMap } from '../scenes/map/ArchiveMap'
+
+let host: HTMLDivElement
+let root: Root
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+})
+
+afterEach(async () => {
+  await act(() => root.unmount())
+  host.remove()
+  vi.unstubAllGlobals()
+})
+
+function button(label: string) {
+  const element = [...host.querySelectorAll('button')].find((node) =>
+    node.getAttribute('aria-label') === label || node.textContent?.trim().startsWith(label),
+  )
+  expect(element, label).toBeDefined()
+  return element!
+}
+
+test('the entrance names no year or team and starts exploration on request', async () => {
+  const explore = vi.fn()
+  await act(() => root.render(<Gate mode="full" onExplore={explore} />))
+
+  expect(host.querySelector('h1')?.textContent).toBe('Où suis-je ?')
+  expect(host.textContent).not.toMatch(/2046|2026|Amadeus/)
+  await act(() => button('Explorer').click())
+  expect(explore).toHaveBeenCalledOnce()
+})
+
+test('discovery labels the prospective fragment and reveals the date at the visitor’s pace', async () => {
+  const start = vi.fn()
+  const reveal = vi.fn()
+  const skip = vi.fn()
+
+  function Intro() {
+    const [revealing, setRevealing] = useState(false)
+    return (
+      <Discovery
+        mode="light"
+        revealing={revealing}
+        onStartRevelation={() => { start(); setRevealing(true) }}
+        onRevealFuture={reveal}
+        onSkip={skip}
+      />
+    )
+  }
+
+  await act(() => root.render(<Intro />))
+  await act(() => button('Passer l’introduction').click())
+  expect(skip).toHaveBeenCalledOnce()
+  expect(host.textContent).not.toContain('2046')
+  await act(() => button('Fragment suivant').click())
+  await act(() => button('Fragment suivant').click())
+  expect(host.textContent).toContain('Scénario prospectif')
+  expect(host.textContent).toContain('2040')
+  await act(() => button('Identifier l’époque').click())
+  expect(start).toHaveBeenCalledOnce()
+  expect(host.textContent).toContain('2046')
+  expect(document.activeElement?.textContent).toBe('Coordonnées temporelles identifiées')
+  await act(() => button('Accéder aux archives').click())
+  expect(reveal).toHaveBeenCalledOnce()
+})
+
+test('all three archive views send the appropriate catalogue key and exclude empty groups', async () => {
+  const open = vi.fn()
+
+  function Archive() {
+    const { filtre } = useParams()
+    if (!isFilterKind(filtre)) return null
+    return (
+      <ArchiveMap
+        kind={filtre}
+        mode="full"
+        achievements={sampleAchievements}
+        onOpenGroup={(value) => open(filtre, value)}
+      />
+    )
+  }
+
+  async function tab(label: string) {
+    const link = [...host.querySelectorAll('nav a')].find((node) => node.textContent === label)
+    expect(link).toBeDefined()
+    await act(() => (link as HTMLAnchorElement).click())
+    expect(link?.getAttribute('aria-current')).toBe('page')
+  }
+
+  await act(() => root.render(
+    <MemoryRouter initialEntries={['/carte/annee']}>
+      <Routes><Route path="/carte/:filtre" element={<Archive />} /></Routes>
+    </MemoryRouter>,
+  ))
+
+  expect(host.textContent).toContain('2046')
+  expect(button('2040').textContent).toContain('1 scénario prospectif')
+  await act(() => button('2012').click())
+  await tab('Par pays')
+  expect(button('France').textContent).toContain('2 expositions')
+  expect(button('Belgique').textContent).toContain('2 expositions')
+  await act(() => button('Ouvrir la salle pour France').click())
+  await tab('Par catégorie')
+  expect(button('Numérique et IA').disabled).toBe(true)
+  await act(() => button('Numérique et IA').click())
+  await act(() => button('Santé').click())
+
+  expect(open.mock.calls).toEqual([
+    ['annee', '2012'],
+    ['pays', 'FR'],
+    ['categorie', 'sante'],
+  ])
+})
+
+test('countries remain selectable in text mode without the visual map', async () => {
+  const open = vi.fn()
+  await act(() => root.render(
+    <MemoryRouter initialEntries={['/carte/pays']}>
+      <ArchiveMap kind="pays" mode="text" achievements={sampleAchievements} onOpenGroup={open} />
+    </MemoryRouter>,
+  ))
+
+  expect(host.querySelector('.museum-world')).toBeNull()
+  await act(() => button('Belgique').click())
+  expect(open).toHaveBeenCalledWith('BE')
+})
