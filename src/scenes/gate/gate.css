@@ -96,6 +96,27 @@
   outline-color: #c9a15a;
 }
 
+.museum-gate__fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #f4ead2;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .museum-gate__fade {
+    animation-name: museum-gate-enter;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+  }
+}
+
+@keyframes museum-gate-enter {
+  0%, 25% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
 .museum-gate[data-mode='text'] {
   align-items: center;
 }

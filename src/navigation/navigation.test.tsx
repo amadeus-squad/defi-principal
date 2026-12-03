@@ -22,6 +22,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(() => root.unmount())
   host.remove()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -34,13 +35,32 @@ function button(label: string) {
 }
 
 test('the entrance names no year or team and starts exploration on request', async () => {
+  vi.useFakeTimers()
   const explore = vi.fn()
   await act(() => root.render(<Gate mode="full" onExplore={explore} />))
 
   expect(host.querySelector('h1')?.textContent).toBe('Où suis-je ?')
   expect(host.textContent).not.toMatch(/2046|2026|Amadeus/)
-  await act(() => button('Explorer').click())
+  const enter = button('Explorer')
+  await act(() => enter.click())
+  expect(enter.disabled).toBe(true)
+  await act(() => {
+    enter.click()
+    vi.advanceTimersByTime(1299)
+  })
+  expect(explore).not.toHaveBeenCalled()
+  await act(() => vi.advanceTimersByTime(1))
   expect(explore).toHaveBeenCalledOnce()
+})
+
+test('leaving the gate cancels its pending navigation', async () => {
+  vi.useFakeTimers()
+  const explore = vi.fn()
+  await act(() => root.render(<Gate mode="text" onExplore={explore} />))
+  await act(() => button('Explorer').click())
+  await act(() => root.render(null))
+  await act(() => vi.runAllTimers())
+  expect(explore).not.toHaveBeenCalled()
 })
 
 test('discovery reveals 2046 on entry and opens archives on request', async () => {
