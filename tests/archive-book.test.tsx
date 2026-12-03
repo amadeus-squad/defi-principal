@@ -48,7 +48,7 @@ function status() {
 
 async function press(key: string, init: KeyboardEventInit = {}) {
   const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
-  await act(() => host.querySelector('.archive-book')?.dispatchEvent(event))
+  await act(() => host.querySelector('[role="group"][aria-label="Livre d’archives"]')?.dispatchEvent(event))
   return event
 }
 
