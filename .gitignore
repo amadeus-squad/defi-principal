@@ -2,3 +2,5 @@ node_modules/
 dist/
 coverage/
 coverage-artifacts/
+tmp/
+/src/data/catalogue.json.tmp
