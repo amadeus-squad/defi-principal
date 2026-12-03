@@ -36,7 +36,7 @@ function convertirLigne(ligne) {
   return achievementSchema.parse({
     id: ligne.id,
     titre: ligne.titre,
-    annee: /^\d{4}$/.test(ligne.annee) ? Number(ligne.annee) : NaN,
+    annee: /^\d{4}$/.test(ligne.annee) ? Number(ligne.annee) : Number.NaN,
     pays: liste(ligne.pays),
     categorie: ligne.categorie,
     type: ligne.type,
