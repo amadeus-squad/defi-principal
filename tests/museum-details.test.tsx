@@ -2,7 +2,7 @@ import { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import type { DetailMode } from '../src/app/contracts'
+import type { Achievement, DetailMode } from '../src/app/contracts'
 import { sampleAchievements } from '../src/app/fixtures'
 import { Ending } from '../src/scenes/end/Ending'
 import { MuseumDetails } from '../src/ui/detail/MuseumDetails'
@@ -131,4 +131,40 @@ test('completes the return through the shared callback and presents the team', a
   expect(document.activeElement?.textContent).toBe('Bienvenue en 2026')
   expect(host.textContent).toContain('Camille')
   expect(host.textContent).toContain('Édition')
+})
+
+test('describes a restored Lépine card and skips focus restoration when the opener is gone', async () => {
+  const opener = document.createElement('button')
+  document.body.append(opener)
+  opener.focus()
+  const achievement = { ...sampleAchievements[2], lepine: true, memoryFragment: 'Un signal revient de l’orbite.' }
+  const details = (restored: boolean, current: Achievement = achievement) => (
+    <MuseumDetails
+      achievement={current}
+      mode="card"
+      restored={restored}
+      onOpenBook={vi.fn()}
+      onClose={vi.fn()}
+      onRestore={vi.fn()}
+      onSelectRelated={vi.fn()}
+    />
+  )
+
+  await act(() => root.render(details(true)))
+  expect(host.querySelector('.archive-meta')?.textContent).toBe('Japon · Espace · Concours Lépine')
+  expect(host.querySelector('.archive-card__memory')?.textContent).toBe('Un signal revient de l’orbite.')
+  expect(host.querySelector('.archive-memory-status')?.textContent).toBe('Souvenir restauré')
+
+  await act(() => root.render(details(true, { ...achievement, memoryFragment: undefined })))
+  expect(host.querySelector('.archive-card__memory')).toBeNull()
+
+  await act(() => root.render(details(false)))
+  expect(host.querySelector('.archive-card__memory')).toBeNull()
+  expect(host.querySelector('.archive-memory-status')?.textContent).toBe('Souvenir à restaurer')
+
+  host.querySelector('dialog')!.open = false
+  opener.remove()
+  await act(() => root.render(<p>Musée</p>))
+  expect(host.querySelector('dialog')).toBeNull()
+  expect(document.activeElement).not.toBe(opener)
 })
