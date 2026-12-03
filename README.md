@@ -34,6 +34,9 @@ Le [catalogue JSON](src/data/catalogue.json) contient les fiches relues à parti
 de la grille des sujets. Six [fiches fictives](tests/fixtures/expositions-fictives.csv)
 illustrent le format utilisé dans les tests.
 
+Lancer `npm run catalogue:apercu` pour explorer les six fiches fictives sur
+la frise, le globe et la carte des domaines.
+
 ```sh
 npm run catalogue:importer -- chemin/vers/fiches-relues.csv
 npm run catalogue:valider
