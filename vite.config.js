@@ -11,6 +11,8 @@ export default defineConfig({
     },
     coverage: {
       include: ['src/**/*.{js,jsx,ts,tsx}', 'scripts/**/*.js', 'examples/**/*.js'],
+      // SonarCloud requires 80% coverage on new code; hold every file to it.
+      thresholds: { lines: 80, perFile: true },
     },
   },
 })
