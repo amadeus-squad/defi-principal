@@ -13,6 +13,7 @@ interface CursorScene {
   scene: Scene
   view: SceneView
   entrance?: { travel: number; travelMs: number }
+  animate?(seconds: number): void
   resize?(camera: PerspectiveCamera): void
   dispose(): void
 }
@@ -33,7 +34,7 @@ export function mountCursorScene(
   if (!context) return
 
   const renderer = new WebGLRenderer({ canvas, context, antialias: true })
-  const { scene, view, entrance, dispose, resize: resizeScene } = createScene()
+  const { scene, view, entrance, animate, dispose, resize: resizeScene } = createScene()
   const camera = new PerspectiveCamera(view.desktopFov, 1, 0.1, 60)
   const target = new Vector2()
   const offset = new Vector2()
@@ -59,12 +60,14 @@ export function mountCursorScene(
     const movingIn = entrance && startedAt !== undefined && !reducedMotion.matches
     const progress = movingIn ? MathUtils.clamp((time - startedAt) / entrance.travelMs, 0, 1) : 0
     const distance = view.distance - (entrance ? progress * entrance.travel : 0)
+    const looping = animate !== undefined && !reducedMotion.matches
+    if (looping) animate(time / 1000)
     camera.position.set(offset.x, view.height + offset.y, distance)
     camera.lookAt(offset.x * 0.24, view.targetHeight + offset.y * 0.24, 0)
     renderer.render(scene, camera)
     if (host.dataset.renderer !== 'webgl') host.dataset.renderer = 'webgl'
 
-    if ((movingIn && progress < 1) || offset.distanceToSquared(target) > 0.000001) requestDraw()
+    if (looping || (movingIn && progress < 1) || offset.distanceToSquared(target) > 0.000001) requestDraw()
     else previousTime = 0
   }
 

@@ -20,6 +20,10 @@ export function Discovery({
 
   return (
     <main className="museum-nav museum-discovery" data-mode={mode}>
+      <div className="museum-discovery__chrome" aria-hidden="true">
+        <span>Musée Amadeus</span>
+        <span>2006 — 2046</span>
+      </div>
       <div className="museum-discovery__stage">
         {mode !== 'text' && (
           <SceneCanvas
@@ -28,7 +32,11 @@ export function Discovery({
             load={loadReveal}
           />
         )}
-        <NavigationHeading title="2046" className="museum-discovery__title" />
+        <div className="museum-discovery__titleblock">
+          <p className="museum-discovery__eyebrow">Archives de l’humanité</p>
+          <NavigationHeading title="2046" className="museum-discovery__title" />
+          <span className="museum-discovery__rule" aria-hidden="true" />
+        </div>
       </div>
       <div className="museum-discovery__actions">
         <button type="button" className="museum-nav__action museum-discovery__action" onClick={onRevealFuture}>
