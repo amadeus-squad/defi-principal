@@ -50,6 +50,8 @@ export function ArchiveBook({
   return (
     <div
       className="archive-book"
+      role="group"
+      aria-label="Livre d’archives"
       onKeyDown={(event) => {
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
         if (event.key === 'ArrowLeft' && !first) {
