@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { sampleAchievements } from '../src/app/fixtures'
 import {
   createMuseumStore,
@@ -11,8 +11,23 @@ const first = sampleAchievements[0].id
 const second = sampleAchievements[1].id
 
 beforeEach(() => localStorage.clear())
+afterEach(() => vi.restoreAllMocks())
 
 describe('museum state', () => {
+  test('keeps the visit usable when the browser denies storage access', () => {
+    vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('Storage unavailable', 'SecurityError')
+    })
+    const store = createMuseumStore(sampleAchievements)
+    store.getState().restoreMemory(first)
+    store.getState().setRenderMode('text')
+    expect(store.getState()).toMatchObject({
+      restoredIds: [first],
+      prefs: { renderMode: 'text' },
+    })
+    expect(() => store.persist.clearStorage()).not.toThrow()
+  })
+
   test('advances through the narrative and keeps the archive accessible by direct visit', () => {
     const store = createMuseumStore(sampleAchievements)
     const state = store.getState()
@@ -35,6 +50,14 @@ describe('museum state', () => {
     const filter = { kind: 'pays', value: 'FR' } as const
     state.visitArchive(filter)
     expect(store.getState()).toMatchObject({ phase: 'exploration', filter })
+    state.selectAchievement(first)
+    state.visitDiscovery()
+    expect(store.getState()).toMatchObject({
+      phase: 'discovery',
+      filter: null,
+      selectedId: null,
+      detailMode: null,
+    })
   })
 
   test('restores each known ID once and persists only preferences and memories', () => {

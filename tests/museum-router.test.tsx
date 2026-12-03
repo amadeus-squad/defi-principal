@@ -43,7 +43,14 @@ const screens: MuseumScreens = {
       ))}
     </>
   ),
-  List: ({ achievements }) => <h1>Liste de {achievements.length} expositions</h1>,
+  List: ({ achievements, onSelect }) => (
+    <>
+      <h1>Liste de {achievements.length} expositions</h1>
+      {achievements.map(({ id, title }) => (
+        <button key={id} onClick={() => onSelect(id)}>{title}</button>
+      ))}
+    </>
+  ),
   Ending: ({ returning, onReturnComplete }) => returning
     ? <button onClick={onReturnComplete}>Terminer le retour</button>
     : <h1>Retour en 2026</h1>,
@@ -56,10 +63,13 @@ const screens: MuseumScreens = {
       <button onClick={onResetProgress}>Effacer les souvenirs</button>
     </>
   ),
-  Details: ({ mode, restored, onOpenBook, onRestore }) => (
+  Details: ({ achievement, mode, restored, onOpenBook, onRestore, onClose, onSelectRelated }) => (
     <>
+      <p>Détail {achievement.title}</p>
       {mode === 'card' && <button onClick={onOpenBook}>Lire le livre</button>}
       {mode === 'book' && !restored && <button onClick={onRestore}>Restaurer</button>}
+      <button onClick={() => onSelectRelated(sampleAchievements[1].id)}>Exposition liée</button>
+      <button onClick={onClose}>Fermer le détail</button>
     </>
   ),
 }
@@ -160,6 +170,7 @@ test.each([
   ['/salle/pays/XX', 'Carte pays'],
   ['/salle/inconnu/test', 'Carte annee'],
   ['/fin', 'Carte annee'],
+  ['/carte/inconnu', 'Carte annee'],
 ])('redirects %s to an available map', async (path, heading) => {
   await act(() => root.render(
     <MemoryRouter initialEntries={[path]}>
@@ -172,4 +183,36 @@ test.each([
   ))
 
   expect(host.querySelector('h1')?.textContent).toBe(heading)
+})
+
+test('opens the accessible catalogue and switches and closes exhibition details', async () => {
+  const store = createMuseumStore(sampleAchievements)
+  await act(() => root.render(
+    <MemoryRouter initialEntries={['/liste']}>
+      <MuseumRouter catalogue={catalogue} screens={screens} store={store} />
+    </MemoryRouter>,
+  ))
+
+  expect(host.querySelector('h1')?.textContent).toBe('Liste de 6 expositions')
+  await click(sampleAchievements[0].title)
+  expect(host.textContent).toContain(`Détail ${sampleAchievements[0].title}`)
+  await click('Exposition liée')
+  expect(host.textContent).toContain(`Détail ${sampleAchievements[1].title}`)
+  await click('Fermer le détail')
+  expect(host.textContent).not.toContain('Détail ')
+  expect(store.getState().selectedId).toBeNull()
+})
+
+test('resumes the return from saved browser history after reloading the ending', async () => {
+  window.history.replaceState({ usr: { amadeusReturn: true } }, '', '/fin')
+  const store = createMuseumStore(sampleAchievements)
+  await act(() => root.render(
+    <BrowserRouter>
+      <MuseumRouter catalogue={catalogue} screens={screens} store={store} />
+    </BrowserRouter>,
+  ))
+
+  expect(store.getState().phase).toBe('returning')
+  await click('Terminer le retour')
+  expect(host.querySelector('h1')?.textContent).toBe('Retour en 2026')
 })

@@ -35,6 +35,9 @@ jobs:
       - name: Audit dependencies
         run: npm audit --audit-level=high
 
+      - name: Check TypeScript
+        run: npm run typecheck
+
       - name: Run tests and generate LCOV
         run: npm test -- --coverage --coverage.reporter=lcov --coverage.thresholds.lines=80
 
