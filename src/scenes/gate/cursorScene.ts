@@ -7,7 +7,17 @@ interface SceneView {
   targetHeight: number
   desktopFov: number
   mobileFov: number
+  /** Optional far plane for wide, foggy environments. */
+  far?: number
+  /**
+   * Switches the camera from look-at framing to a fixed eye that rotates
+   * toward the pointer (yaw/pitch in radians).
+   */
+  look?: { pitch: number; yawRange: number; pitchRange: number }
 }
+
+const POINTER_X = 0.31
+const POINTER_Y = 0.18
 
 interface CursorScene {
   scene: Scene
@@ -35,7 +45,8 @@ export function mountCursorScene(
 
   const renderer = new WebGLRenderer({ canvas, context, antialias: true })
   const { scene, view, entrance, animate, dispose, resize: resizeScene } = createScene()
-  const camera = new PerspectiveCamera(view.desktopFov, 1, 0.1, 60)
+  const camera = new PerspectiveCamera(view.desktopFov, 1, 0.1, view.far ?? 60)
+  camera.rotation.order = 'YXZ'
   const target = new Vector2()
   const offset = new Vector2()
   const input = host.closest('main') ?? host.parentElement ?? host
@@ -62,8 +73,17 @@ export function mountCursorScene(
     const distance = view.distance - (entrance ? progress * entrance.travel : 0)
     const looping = animate !== undefined && !reducedMotion.matches
     if (looping) animate(time / 1000)
-    camera.position.set(offset.x, view.height + offset.y, distance)
-    camera.lookAt(offset.x * 0.24, view.targetHeight + offset.y * 0.24, 0)
+    if (view.look) {
+      camera.position.set(0, view.height, distance)
+      camera.rotation.set(
+        view.look.pitch + (offset.y / POINTER_Y) * view.look.pitchRange,
+        -(offset.x / POINTER_X) * view.look.yawRange,
+        0,
+      )
+    } else {
+      camera.position.set(offset.x, view.height + offset.y, distance)
+      camera.lookAt(offset.x * 0.24, view.targetHeight + offset.y * 0.24, 0)
+    }
     renderer.render(scene, camera)
     if (host.dataset.renderer !== 'webgl') host.dataset.renderer = 'webgl'
 
@@ -91,7 +111,7 @@ export function mountCursorScene(
     if (!bounds.width || !bounds.height) return
     const x = MathUtils.clamp((event.clientX - bounds.left) / bounds.width * 2 - 1, -1, 1)
     const y = MathUtils.clamp(1 - (event.clientY - bounds.top) / bounds.height * 2, -1, 1)
-    target.set(x * 0.31, y * 0.18)
+    target.set(x * POINTER_X, y * POINTER_Y)
     requestDraw()
   }
 

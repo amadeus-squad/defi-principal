@@ -37,6 +37,7 @@ export function Discovery({
         </div>
       </div>
       <div className="museum-discovery__actions">
+        <p className="museum-discovery__hint" aria-hidden="true">Déplacez le curseur pour regarder.</p>
         <button type="button" className="museum-nav__action museum-discovery__action" onClick={onRevealFuture}>
           Accéder aux archives <span aria-hidden="true">→</span>
         </button>

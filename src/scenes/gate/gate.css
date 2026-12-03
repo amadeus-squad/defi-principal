@@ -149,9 +149,7 @@
   display: grid;
   align-items: end;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse at 50% 42%, #142633 0, #070b11 58%),
-    #05070b;
+  background: #090b10;
   color: #e2ebf1;
 }
 
@@ -181,15 +179,6 @@
   z-index: -1;
 }
 
-.museum-discovery__stage::after {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: radial-gradient(ellipse at 50% 60%, transparent 40%, rgba(3, 6, 10, 0.6) 100%);
-  content: '';
-  pointer-events: none;
-}
-
 .museum-discovery__scene canvas {
   display: block;
   inline-size: 100%;
@@ -215,8 +204,36 @@
   z-index: 2;
   display: grid;
   justify-items: center;
+  gap: 0.5rem;
   padding: 1.5rem 1.25rem max(2.5rem, 8svh);
   background: linear-gradient(0deg, rgba(4, 7, 11, 0.92), rgba(4, 7, 11, 0));
+}
+
+.museum-discovery__hint {
+  margin: 0;
+  color: rgb(190 200 215 / 45%);
+  font: 0.8rem/1.4 system-ui, sans-serif;
+  text-align: center;
+}
+
+.museum-discovery:not([data-mode='full']) .museum-discovery__hint {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .museum-discovery__hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .museum-discovery__hint {
+    animation: museum-hint-fade 1.2s ease 7s forwards;
+  }
+}
+
+@keyframes museum-hint-fade {
+  to { opacity: 0; }
 }
 
 .museum-discovery .museum-discovery__action {
