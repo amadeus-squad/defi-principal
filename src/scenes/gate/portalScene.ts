@@ -18,7 +18,7 @@ const openingHeight = 4.1
 const wallDepth = 0.55
 const cameraHeight = 1.58
 const cameraDistance = 8.8
-const surfaces = { background: 0, wall: 1, floor: 2, solid: 3, haze: 4 } as const
+const surfaces = { background: 0, wall: 1, floor: 2, recess: 3, haze: 4, frame: 5, aperture: 6 } as const
 
 function buildPortal(scene: Scene) {
   const positions: number[] = []
@@ -42,20 +42,27 @@ function buildPortal(scene: Scene) {
   const right = halfWidth
   const top = openingHeight
   const back = -wallDepth
-  const wall = 0x141416
-  const recess = 0x292624
+  const wall = 0x10151c
+  const recess = 0x20303b
+  const frame = 0x243543
+  const frameOuter = halfWidth + 0.17
+  const frameTop = top + 0.17
+  const frameFront = 0.018
 
   // Draw back to front where the translucent wall and haze overlap solid surfaces.
-  quad('background', 0x10151b, [-20, 0, -2], [20, 0, -2], [20, 10, -2], [-20, 10, -2])
-  quad('solid', 0xfff4df, [left, 0, back], [right, 0, back], [right, top, back], [left, top, back])
-  quad('solid', recess, [left, 0, 0], [left, 0, back], [left, top, back], [left, top, 0])
-  quad('solid', recess, [right, 0, back], [right, 0, 0], [right, top, 0], [right, top, back])
-  quad('solid', recess, [left, top, 0], [right, top, 0], [right, top, back], [left, top, back])
-  quad('floor', 0x0c0c0e, [-20, 0, back], [20, 0, back], [20, 0, 25], [-20, 0, 25])
+  quad('background', 0x0e1723, [-20, 0, -2], [20, 0, -2], [20, 10, -2], [-20, 10, -2])
+  quad('aperture', 0xffffff, [left, 0, back], [right, 0, back], [right, top, back], [left, top, back])
+  quad('recess', recess, [left, 0, 0], [left, 0, back], [left, top, back], [left, top, 0])
+  quad('recess', recess, [right, 0, back], [right, 0, 0], [right, top, 0], [right, top, back])
+  quad('recess', recess, [left, top, 0], [right, top, 0], [right, top, back], [left, top, back])
+  quad('floor', 0x0a1119, [-20, 0, back], [20, 0, back], [20, 0, 25], [-20, 0, 25])
   quad('wall', wall, [-20, 0, 0], [left, 0, 0], [left, 10, 0], [-20, 10, 0])
   quad('wall', wall, [right, 0, 0], [20, 0, 0], [20, 10, 0], [right, 10, 0])
   quad('wall', wall, [left, top, 0], [right, top, 0], [right, 10, 0], [left, 10, 0])
-  quad('haze', 0xffffff, [-4, 0, 0.03], [4, 0, 0.03], [4, 7, 0.03], [-4, 7, 0.03])
+  quad('frame', frame, [-frameOuter, 0, frameFront], [left, 0, frameFront], [left, frameTop, frameFront], [-frameOuter, frameTop, frameFront])
+  quad('frame', frame, [right, 0, frameFront], [frameOuter, 0, frameFront], [frameOuter, frameTop, frameFront], [right, frameTop, frameFront])
+  quad('frame', frame, [left, top, frameFront], [right, top, frameFront], [right, frameTop, frameFront], [left, frameTop, frameFront])
+  quad('haze', 0xffffff, [-4, 0, 0.04], [4, 0, 0.04], [4, 7, 0.04], [-4, 7, 0.04])
 
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
