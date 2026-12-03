@@ -7,6 +7,7 @@ import { sampleAchievements } from '../app/fixtures'
 import { isFilterKind } from '../app/paths'
 import { Discovery } from '../scenes/gate/Discovery'
 import { Gate } from '../scenes/gate/Gate'
+import { gateEntry } from '../scenes/gate/gateEntry'
 import { ArchiveMap } from '../scenes/map/ArchiveMap'
 
 let host: HTMLDivElement
@@ -46,7 +47,7 @@ test('the entrance names no year or team and starts exploration on request', asy
   expect(enter.disabled).toBe(true)
   await act(() => {
     enter.click()
-    vi.advanceTimersByTime(2499)
+    vi.advanceTimersByTime(gateEntry.fadeDelayMs + gateEntry.fadeMs - 1)
   })
   expect(explore).not.toHaveBeenCalled()
   await act(() => vi.advanceTimersByTime(1))

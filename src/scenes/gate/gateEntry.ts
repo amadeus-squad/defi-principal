@@ -1,6 +1,6 @@
 export const gateEntry = {
   travel: 8.5,
-  travelMs: 2750,
-  fadeDelayMs: 900,
-  fadeMs: 1600,
+  travelMs: 1540,
+  fadeDelayMs: 500,
+  fadeMs: 900,
 } as const

@@ -106,7 +106,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .museum-gate__action {
-    transition: opacity 450ms;
+    transition: opacity 260ms;
   }
 
   .museum-gate[data-mode='full'] .museum-gate__action:disabled {
