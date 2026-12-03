@@ -1,25 +1,16 @@
 import {
-  AdditiveBlending,
-  BoxGeometry,
+  BufferGeometry,
   Color,
+  DoubleSide,
+  Float32BufferAttribute,
   MathUtils,
   Mesh,
+  MeshBasicMaterial,
   PerspectiveCamera,
-  PlaneGeometry,
   Scene,
-  ShaderMaterial,
   Vector2,
   WebGLRenderer,
 } from 'three'
-import type { BufferGeometry } from 'three'
-import {
-  concreteFragment,
-  floorFragment,
-  haloFragment,
-  lightVertex,
-  sourceFragment,
-  surfaceVertex,
-} from './portalShaders'
 
 const halfWidth = 0.36
 const openingHeight = 3.3
@@ -28,49 +19,48 @@ const cameraHeight = 1.58
 const cameraDistance = 8.8
 
 function buildPortal(scene: Scene) {
-  const opening = { value: new Vector2(halfWidth, openingHeight) }
-  const concrete = new ShaderMaterial({
-    vertexShader: surfaceVertex,
-    fragmentShader: concreteFragment,
-    uniforms: { opening },
-  })
-  const floor = new ShaderMaterial({
-    vertexShader: surfaceVertex,
-    fragmentShader: floorFragment,
-    uniforms: { opening },
-  })
-  const source = new ShaderMaterial({ vertexShader: lightVertex, fragmentShader: sourceFragment })
-  const haloSize = new Vector2(5.6, 6.8)
-  const halo = new ShaderMaterial({
-    vertexShader: lightVertex,
-    fragmentShader: haloFragment,
-    uniforms: { opening, size: { value: haloSize } },
-    blending: AdditiveBlending,
-    transparent: true,
-    depthWrite: false,
-  })
+  const positions: number[] = []
+  const colors: number[] = []
+  const indices: number[] = []
+  type Point = [number, number, number]
 
-  const side = new BoxGeometry(20, 10, wallDepth)
-  const geometries = new Set<BufferGeometry>()
-
-  function place(geometry: BufferGeometry, material: ShaderMaterial, x: number, y: number, z: number) {
-    const mesh = new Mesh(geometry, material)
-    mesh.position.set(x, y, z)
-    geometries.add(geometry)
-    scene.add(mesh)
-    return mesh
+  // Batch the flat surfaces into one mesh and one draw call.
+  function quad(hex: number, a: Point, b: Point, c: Point, d: Point) {
+    const start = positions.length / 3
+    const color = new Color(hex)
+    for (const point of [a, b, c, d]) {
+      positions.push(...point)
+      colors.push(color.r, color.g, color.b)
+    }
+    indices.push(start, start + 1, start + 2, start, start + 2, start + 3)
   }
 
-  place(side, concrete, -10 - halfWidth, 5, -wallDepth / 2)
-  place(side, concrete, 10 + halfWidth, 5, -wallDepth / 2)
-  place(new BoxGeometry(halfWidth * 2, 7, wallDepth), concrete, 0, openingHeight + 3.5, -wallDepth / 2)
-  place(new PlaneGeometry(60, 45), floor, 0, 0, 10).rotation.x = -Math.PI / 2
-  place(new PlaneGeometry(1.5, 4.1), source, 0, 1.8, -2.35)
-  place(new PlaneGeometry(haloSize.x, haloSize.y), halo, 0, openingHeight / 2, 0.012)
+  const left = -halfWidth
+  const right = halfWidth
+  const top = openingHeight
+  const back = -wallDepth
+  const wall = 0x141416
+  const recess = 0x292624
+
+  quad(wall, [-20, 0, 0], [left, 0, 0], [left, 10, 0], [-20, 10, 0])
+  quad(wall, [right, 0, 0], [20, 0, 0], [20, 10, 0], [right, 10, 0])
+  quad(wall, [left, top, 0], [right, top, 0], [right, 10, 0], [left, 10, 0])
+  quad(recess, [left, 0, 0], [left, 0, back], [left, top, back], [left, top, 0])
+  quad(recess, [right, 0, back], [right, 0, 0], [right, top, 0], [right, top, back])
+  quad(recess, [left, top, 0], [right, top, 0], [right, top, back], [left, top, back])
+  quad(0x0c0c0e, [-20, 0, back], [20, 0, back], [20, 0, 25], [-20, 0, 25])
+  quad(0xfff4df, [left, 0, back], [right, 0, back], [right, top, back], [left, top, back])
+
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3))
+  geometry.setIndex(indices)
+  const material = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide })
+  scene.add(new Mesh(geometry, material))
 
   return () => {
-    for (const geometry of geometries) geometry.dispose()
-    for (const material of [concrete, floor, source, halo]) material.dispose()
+    geometry.dispose()
+    material.dispose()
   }
 }
 
@@ -107,7 +97,7 @@ export function mountPortal(host: HTMLDivElement, interactive: boolean) {
     camera.position.set(offset.x, cameraHeight + offset.y, cameraDistance)
     camera.lookAt(offset.x * 0.24, 1.65 + offset.y * 0.24, 0)
     renderer.render(scene, camera)
-    host.dataset.renderer = 'webgl'
+    if (host.dataset.renderer !== 'webgl') host.dataset.renderer = 'webgl'
 
     if (offset.distanceToSquared(target) > 0.000001) requestDraw()
     else previousTime = 0
@@ -120,7 +110,7 @@ export function mountPortal(host: HTMLDivElement, interactive: boolean) {
     camera.aspect = width / height
     camera.fov = camera.aspect < 1 ? 46 : 40
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, interactive ? 1.65 : 1))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, interactive ? 1.25 : 1))
     renderer.setSize(width, height, false)
     requestDraw()
   }

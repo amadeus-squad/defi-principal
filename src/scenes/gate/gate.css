@@ -13,7 +13,7 @@
   z-index: -2;
   overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 40%, #1a1918 0, #080809 64%);
+  background: linear-gradient(#141416 73%, #0c0c0e 73%);
 }
 
 .museum-gate__scene::before {
@@ -23,15 +23,7 @@
   inline-size: clamp(1.75rem, 6svh, 3.6rem);
   block-size: 51%;
   transform: translateX(-50%);
-  background: linear-gradient(90deg, #d8833d, #fff0d0 30%, #fff7e6 75%, #e3aa6c);
-  box-shadow: 0 0 2.2rem rgba(253, 157, 81, 0.42);
-  content: '';
-}
-
-.museum-gate__scene::after {
-  position: absolute;
-  inset: 73% 26% 0;
-  background: radial-gradient(ellipse at 50% 0%, rgba(237, 142, 64, 0.33), transparent 63%);
+  background: #fff4df;
   content: '';
 }
 
@@ -46,20 +38,8 @@
   visibility: visible;
 }
 
-.museum-gate__scene[data-renderer='webgl']::before,
-.museum-gate__scene[data-renderer='webgl']::after {
+.museum-gate__scene[data-renderer='webgl']::before {
   display: none;
-}
-
-.museum-gate::after {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(ellipse at 50% 45%, transparent 32%, rgba(0, 0, 0, 0.48) 100%),
-    linear-gradient(0deg, rgba(0, 0, 0, 0.8), transparent 29%);
-  pointer-events: none;
-  content: '';
 }
 
 .museum-gate__content {
