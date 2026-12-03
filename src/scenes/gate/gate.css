@@ -114,11 +114,14 @@
 
 .museum-discovery .museum-discovery__title {
   position: absolute;
-  inset-block-start: 43%;
+  inset-block-start: 26%;
   inset-inline-start: 50%;
   transform: translate(-50%, -50%);
-  color: #e3f3fc;
-  font: 600 min(31vw, 27svh)/1 system-ui, sans-serif;
+  color: #a2d8ff;
+  background: linear-gradient(90deg, #ffa873 50%, #a2d8ff 50%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font: 600 min(30vw, 24svh)/1 system-ui, sans-serif;
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: normal;
 }
