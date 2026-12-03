@@ -12,7 +12,13 @@ interface SceneView {
 interface CursorScene {
   scene: Scene
   view: SceneView
+  entrance?: { travel: number; travelMs: number }
   resize?(camera: PerspectiveCamera): void
+  dispose(): void
+}
+
+export interface MountedCursorScene {
+  enter(startedAt: number): void
   dispose(): void
 }
 
@@ -20,14 +26,14 @@ export function mountCursorScene(
   host: HTMLDivElement,
   interactive: boolean,
   createScene: () => CursorScene,
-) {
+): MountedCursorScene | undefined {
   const canvas = document.createElement('canvas')
   canvas.setAttribute('aria-hidden', 'true')
   const context = canvas.getContext('webgl2', { alpha: false, antialias: true })
   if (!context) return
 
   const renderer = new WebGLRenderer({ canvas, context, antialias: true })
-  const { scene, view, dispose, resize: resizeScene } = createScene()
+  const { scene, view, entrance, dispose, resize: resizeScene } = createScene()
   const camera = new PerspectiveCamera(view.desktopFov, 1, 0.1, 60)
   const target = new Vector2()
   const offset = new Vector2()
@@ -36,6 +42,7 @@ export function mountCursorScene(
   let frame: number | null = null
   let previousTime = 0
   let available = true
+  let entryAt: number | undefined
 
   function requestDraw() {
     if (frame === null && available) frame = requestAnimationFrame(draw)
@@ -48,12 +55,16 @@ export function mountCursorScene(
     offset.x = MathUtils.damp(offset.x, target.x, 6.5, delta)
     offset.y = MathUtils.damp(offset.y, target.y, 6.5, delta)
 
-    camera.position.set(offset.x, view.height + offset.y, view.distance)
+    const startedAt = entryAt
+    const movingIn = entrance && startedAt !== undefined && !reducedMotion.matches
+    const progress = movingIn ? MathUtils.clamp((time - startedAt) / entrance.travelMs, 0, 1) : 0
+    const distance = view.distance - (entrance ? progress * entrance.travel : 0)
+    camera.position.set(offset.x, view.height + offset.y, distance)
     camera.lookAt(offset.x * 0.24, view.targetHeight + offset.y * 0.24, 0)
     renderer.render(scene, camera)
     if (host.dataset.renderer !== 'webgl') host.dataset.renderer = 'webgl'
 
-    if (offset.distanceToSquared(target) > 0.000001) requestDraw()
+    if ((movingIn && progress < 1) || offset.distanceToSquared(target) > 0.000001) requestDraw()
     else previousTime = 0
   }
 
@@ -110,17 +121,24 @@ export function mountCursorScene(
   reducedMotion.addEventListener('change', centerCamera)
   resize()
 
-  return () => {
-    showFallback()
-    observer.disconnect()
-    input.removeEventListener('pointermove', followPointer)
-    input.removeEventListener('pointerleave', centerCamera)
-    canvas.removeEventListener('webglcontextlost', showFallback)
-    canvas.removeEventListener('webglcontextrestored', resumeRendering)
-    reducedMotion.removeEventListener('change', centerCamera)
-    dispose()
-    renderer.dispose()
-    renderer.forceContextLoss()
-    canvas.remove()
+  return {
+    enter(startedAt) {
+      if (!entrance || !interactive || reducedMotion.matches || entryAt !== undefined) return
+      entryAt = startedAt
+      requestDraw()
+    },
+    dispose() {
+      showFallback()
+      observer.disconnect()
+      input.removeEventListener('pointermove', followPointer)
+      input.removeEventListener('pointerleave', centerCamera)
+      canvas.removeEventListener('webglcontextlost', showFallback)
+      canvas.removeEventListener('webglcontextrestored', resumeRendering)
+      reducedMotion.removeEventListener('change', centerCamera)
+      dispose()
+      renderer.dispose()
+      renderer.forceContextLoss()
+      canvas.remove()
+    },
   }
 }

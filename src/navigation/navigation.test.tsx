@@ -46,7 +46,7 @@ test('the entrance names no year or team and starts exploration on request', asy
   expect(enter.disabled).toBe(true)
   await act(() => {
     enter.click()
-    vi.advanceTimersByTime(1299)
+    vi.advanceTimersByTime(2499)
   })
   expect(explore).not.toHaveBeenCalled()
   await act(() => vi.advanceTimersByTime(1))

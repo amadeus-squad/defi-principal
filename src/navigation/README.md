@@ -6,6 +6,6 @@ Les écrans `Gate`, `Discovery` et `ArchiveMap` respectent le contrat [MuseumScr
 
 ## Médias
 
-- Le portail reprend la composition du prototype `playground/gate2/index.html` dans une [scène Three.js](../scenes/gate/portalScene.ts). En mode complet, la caméra suit légèrement le pointeur depuis une position fixe. Elle reste immobile en mode léger et lorsque le visiteur réduit les animations. Une version CSS prend le relais si WebGL est indisponible.
+- Le portail reprend le prototype `playground/gate2/index.html` dans une [scène Three.js](../scenes/gate/portalScene.ts). En mode complet, la caméra suit légèrement le pointeur. Le bouton « Explorer » l’avance vers le portail pendant le fondu. Elle reste immobile en mode léger et lorsque le visiteur réduit les animations. Une version CSS prend le relais si WebGL est indisponible.
 - La [révélation](../scenes/gate/revealScene.ts) affiche le titre plat « 2046 » dans un espace sombre avec le même mouvement de caméra. Le titre HTML reste disponible en mode texte et en l’absence de WebGL.
 - Le planisphère et les positions ont été préparés à partir des données Natural Earth v5.1.1 dans le domaine public. [Fond de carte](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/) et [conditions d’utilisation](https://www.naturalearthdata.com/about/terms-of-use/).

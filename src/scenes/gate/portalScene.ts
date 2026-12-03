@@ -11,6 +11,7 @@ import {
   Vector2,
 } from 'three'
 import { mountCursorScene } from './cursorScene'
+import { gateEntry } from './gateEntry'
 import { portalFragment, portalVertex } from './portalMaterial'
 
 const floorHeight = -3.2
@@ -120,6 +121,7 @@ export function mountScene(host: HTMLDivElement, interactive: boolean) {
     return {
       scene,
       view: { height: 0.2, distance: 11, targetHeight: 0.3, desktopFov: 42, mobileFov: 45 },
+      entrance: gateEntry,
       dispose() {
         chamber.geometry.dispose()
         chamber.material.dispose()
