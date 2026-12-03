@@ -48,7 +48,7 @@ function DiscoveryRoute({ screens: { Discovery }, store }: MuseumRouterProps) {
 
   function revealFuture() {
     store.getState().revealFuture()
-    navigate(defaultMap)
+    void navigate(defaultMap)
   }
 
   return (
@@ -62,7 +62,7 @@ function DiscoveryRoute({ screens: { Discovery }, store }: MuseumRouterProps) {
   )
 }
 
-function MapRoute({ catalogue, screens: { Map }, store }: MuseumRouterProps) {
+function MapRoute({ catalogue, screens: { Map: MapScreen }, store }: MuseumRouterProps) {
   const navigate = useNavigate()
   const { filtre } = useParams()
   const mode = useStore(store, ({ prefs }) => prefs.renderMode)
@@ -75,13 +75,13 @@ function MapRoute({ catalogue, screens: { Map }, store }: MuseumRouterProps) {
   const kind = filtre
 
   return (
-    <Map
+    <MapScreen
       mode={mode}
       kind={kind}
       achievements={catalogue.achievements}
       onOpenGroup={(value) => {
         const filter = { kind, value }
-        if (value && catalogue.getGroup(filter).length > 0) navigate(roomPath(filter))
+        if (value && catalogue.getGroup(filter).length > 0) void navigate(roomPath(filter))
       }}
     />
   )
@@ -161,7 +161,7 @@ function MuseumChrome({ catalogue, screens: { Controls, Details }, store }: Muse
   function returnToPresent() {
     if (store.getState().phase !== 'exploration') return
     store.getState().returnToPresent()
-    navigate(paths.end, { state: endingHistoryState })
+    void navigate(paths.end, { state: endingHistoryState })
   }
 
   function resetProgress() {

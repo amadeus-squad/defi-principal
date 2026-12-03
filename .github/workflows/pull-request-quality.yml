@@ -49,6 +49,8 @@ jobs:
           args: >
             -Dsonar.organization=amadeus-squad
             -Dsonar.projectKey=amadeus-squad_defi-principal
+            -Dsonar.tests=tests
+            -Dsonar.test.inclusions=tests/**/*
             -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
             -Dsonar.qualitygate.wait=true
 
