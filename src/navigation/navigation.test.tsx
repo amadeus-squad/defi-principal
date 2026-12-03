@@ -43,10 +43,9 @@ test('the entrance names no year or team and starts exploration on request', asy
   expect(explore).toHaveBeenCalledOnce()
 })
 
-test('discovery labels the prospective fragment and reveals the date at the visitor’s pace', async () => {
+test('discovery reveals 2046 on entry and opens archives on request', async () => {
   const start = vi.fn()
   const reveal = vi.fn()
-  const skip = vi.fn()
 
   function Intro() {
     const [revealing, setRevealing] = useState(false)
@@ -56,23 +55,15 @@ test('discovery labels the prospective fragment and reveals the date at the visi
         revealing={revealing}
         onStartRevelation={() => { start(); setRevealing(true) }}
         onRevealFuture={reveal}
-        onSkip={skip}
+        onSkip={vi.fn()}
       />
     )
   }
 
   await act(() => root.render(<Intro />))
-  await act(() => button('Passer l’introduction').click())
-  expect(skip).toHaveBeenCalledOnce()
-  expect(host.textContent).not.toContain('2046')
-  await act(() => button('Fragment suivant').click())
-  await act(() => button('Fragment suivant').click())
-  expect(host.textContent).toContain('Scénario prospectif')
-  expect(host.textContent).toContain('2040')
-  await act(() => button('Identifier l’époque').click())
   expect(start).toHaveBeenCalledOnce()
-  expect(host.textContent).toContain('2046')
-  expect(document.activeElement?.textContent).toBe('Coordonnées temporelles identifiées')
+  expect(document.activeElement?.textContent).toBe('2046')
+  expect(host.querySelectorAll('button')).toHaveLength(1)
   await act(() => button('Accéder aux archives').click())
   expect(reveal).toHaveBeenCalledOnce()
 })

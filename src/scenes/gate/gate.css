@@ -82,44 +82,75 @@
 }
 
 .museum-discovery {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  align-items: center;
-  background: radial-gradient(ellipse at 80% 15%, #203b3c 0, var(--nav-background) 55%);
+  align-items: end;
+  overflow: hidden;
+  background: #070b11;
 }
 
-.museum-discovery__frame {
-  max-inline-size: 65rem;
-  padding-block: clamp(3rem, 9vw, 7rem);
+.museum-discovery__stage,
+.museum-discovery__scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-.museum-discovery__fragment {
-  margin-block-start: 2rem;
-  padding: clamp(1.2rem, 5vw, 3.25rem);
-  border: 1px solid var(--nav-line);
-  border-radius: 0.55rem;
-  background-color: var(--nav-panel);
+.museum-discovery__stage {
+  z-index: -1;
 }
 
-.museum-discovery__fragment h2 {
-  margin-block: 0.55rem;
-  font: 500 clamp(1.7rem, 4vw, 2.55rem)/1.15 Georgia, serif;
+.museum-discovery__scene canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  visibility: hidden;
 }
 
-.museum-discovery__fragment [aria-live] > p + p {
-  margin-block-start: 0.35rem;
+.museum-discovery__scene[data-renderer='webgl'] canvas {
+  visibility: visible;
 }
 
-.museum-discovery .museum-discovery__year {
-  margin-block: 0 1.25rem;
-  color: var(--nav-accent);
-  font: 500 clamp(4rem, 15vw, 9rem)/0.9 Georgia, serif;
-  font-variant-numeric: lining-nums;
+.museum-discovery .museum-discovery__title {
+  position: absolute;
+  inset-block-start: 43%;
+  inset-inline-start: 50%;
+  transform: translate(-50%, -50%);
+  color: #e3f3fc;
+  font: 600 min(31vw, 27svh)/1 system-ui, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: normal;
+}
+
+.museum-discovery__scene[data-renderer='webgl'] + .museum-discovery__title {
+  opacity: 0;
 }
 
 .museum-discovery__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem 1.25rem;
-  margin-block-start: 2rem;
+  display: grid;
+  justify-items: center;
+  padding: 1.25rem 1.25rem max(2.25rem, 7svh);
+}
+
+.museum-discovery .museum-discovery__action {
+  border-color: #385262;
+  border-radius: 0.2rem;
+  background: #111c26;
+  color: #e1f1fa;
+}
+
+.museum-discovery .museum-discovery__action:hover {
+  background: #1a2c39;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .museum-discovery[data-mode='full'] .museum-discovery__stage {
+    animation: museum-reveal 950ms ease-out both;
+  }
+}
+
+@keyframes museum-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }

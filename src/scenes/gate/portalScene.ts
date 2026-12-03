@@ -3,21 +3,17 @@ import {
   Color,
   DoubleSide,
   Float32BufferAttribute,
-  MathUtils,
   Mesh,
-  PerspectiveCamera,
   Scene,
   ShaderMaterial,
   Vector2,
-  WebGLRenderer,
 } from 'three'
+import { mountCursorScene } from './cursorScene'
 import { portalFragment, portalVertex } from './portalMaterial'
 
 const halfWidth = 0.36
 const openingHeight = 4.1
 const wallDepth = 0.55
-const cameraHeight = 1.58
-const cameraDistance = 8.8
 const surfaces = { background: 0, wall: 1, floor: 2, recess: 3, haze: 4, frame: 5, aperture: 6 } as const
 
 function buildPortal(scene: Scene) {
@@ -86,108 +82,14 @@ function buildPortal(scene: Scene) {
   }
 }
 
-export function mountPortal(host: HTMLDivElement, interactive: boolean) {
-  const canvas = document.createElement('canvas')
-  canvas.setAttribute('aria-hidden', 'true')
-  const context = canvas.getContext('webgl2', { alpha: false, antialias: true })
-  if (!context) return
-
-  const renderer = new WebGLRenderer({ canvas, context, antialias: true })
-  const scene = new Scene()
-  scene.background = new Color(0x080809)
-  const disposePortal = buildPortal(scene)
-  const camera = new PerspectiveCamera(40, 1, 0.1, 60)
-  const target = new Vector2()
-  const offset = new Vector2()
-  const input = host.parentElement ?? host
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-  let frame: number | null = null
-  let previousTime = 0
-  let available = true
-
-  function requestDraw() {
-    if (frame === null && available) frame = requestAnimationFrame(draw)
-  }
-
-  function draw(time: number) {
-    frame = null
-    const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 1 / 60
-    previousTime = time
-    offset.x = MathUtils.damp(offset.x, target.x, 6.5, delta)
-    offset.y = MathUtils.damp(offset.y, target.y, 6.5, delta)
-
-    camera.position.set(offset.x, cameraHeight + offset.y, cameraDistance)
-    camera.lookAt(offset.x * 0.24, 1.65 + offset.y * 0.24, 0)
-    renderer.render(scene, camera)
-    if (host.dataset.renderer !== 'webgl') host.dataset.renderer = 'webgl'
-
-    if (offset.distanceToSquared(target) > 0.000001) requestDraw()
-    else previousTime = 0
-  }
-
-  function resize() {
-    const { clientWidth: width, clientHeight: height } = host
-    if (!width || !height) return
-
-    camera.aspect = width / height
-    camera.fov = camera.aspect < 1 ? 46 : 40
-    camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, interactive ? 1.25 : 1))
-    renderer.setSize(width, height, false)
-    requestDraw()
-  }
-
-  function followPointer(event: PointerEvent) {
-    if (!interactive || reducedMotion.matches || event.pointerType === 'touch') return
-
-    const bounds = host.getBoundingClientRect()
-    if (!bounds.width || !bounds.height) return
-    const x = MathUtils.clamp((event.clientX - bounds.left) / bounds.width * 2 - 1, -1, 1)
-    const y = MathUtils.clamp(1 - (event.clientY - bounds.top) / bounds.height * 2, -1, 1)
-    target.set(x * 0.31, y * 0.18)
-    requestDraw()
-  }
-
-  function centerCamera() {
-    target.set(0, 0)
-    if (reducedMotion.matches) offset.set(0, 0)
-    requestDraw()
-  }
-
-  function showFallback() {
-    available = false
-    if (frame !== null) cancelAnimationFrame(frame)
-    frame = null
-    previousTime = 0
-    delete host.dataset.renderer
-  }
-
-  function resumeRendering() {
-    available = true
-    resize()
-  }
-
-  host.append(canvas)
-  const observer = new ResizeObserver(resize)
-  observer.observe(host)
-  input.addEventListener('pointermove', followPointer)
-  input.addEventListener('pointerleave', centerCamera)
-  canvas.addEventListener('webglcontextlost', showFallback)
-  canvas.addEventListener('webglcontextrestored', resumeRendering)
-  reducedMotion.addEventListener('change', centerCamera)
-  resize()
-
-  return () => {
-    showFallback()
-    observer.disconnect()
-    input.removeEventListener('pointermove', followPointer)
-    input.removeEventListener('pointerleave', centerCamera)
-    canvas.removeEventListener('webglcontextlost', showFallback)
-    canvas.removeEventListener('webglcontextrestored', resumeRendering)
-    reducedMotion.removeEventListener('change', centerCamera)
-    disposePortal()
-    renderer.dispose()
-    renderer.forceContextLoss()
-    canvas.remove()
-  }
+export function mountScene(host: HTMLDivElement, interactive: boolean) {
+  return mountCursorScene(host, interactive, () => {
+    const scene = new Scene()
+    scene.background = new Color(0x080809)
+    return {
+      scene,
+      view: { height: 1.58, distance: 8.8, targetHeight: 1.65, desktopFov: 40, mobileFov: 46 },
+      dispose: buildPortal(scene),
+    }
+  })
 }
