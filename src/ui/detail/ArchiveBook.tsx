@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Achievement } from '../../app/contracts'
+import { interfaceLabels } from '../../i18n/fr/interface'
 import { archiveClassification } from './archiveLabels'
 import type { RelatedArchive } from './archiveLabels'
 
@@ -98,7 +99,7 @@ export function ArchiveBook({
                       >
                         <span>
                           {related?.title ?? id}
-                          {related?.kind === 'prospective' && <small>Scénario prospectif</small>}
+                          {related?.kind === 'prospective' && <small>{interfaceLabels.prospective}</small>}
                         </span>
                         <span aria-hidden="true">→</span>
                       </button>

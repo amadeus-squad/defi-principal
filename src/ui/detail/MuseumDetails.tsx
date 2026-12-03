@@ -1,7 +1,8 @@
 import { useId, useLayoutEffect, useRef } from 'react'
 import type { MuseumDetailsProps } from '../../app/screens'
 import { ArchiveBook } from './ArchiveBook'
-import { archiveCategoryNames, archiveClassification } from './archiveLabels'
+import { categoryLabels, countryName, interfaceLabels } from '../../i18n/fr/interface'
+import { archiveClassification } from './archiveLabels'
 import type { RelatedArchive } from './archiveLabels'
 import './museum-details.css'
 
@@ -9,7 +10,6 @@ interface DetailsProps extends MuseumDetailsProps {
   relatedCatalogue?: readonly RelatedArchive[]
 }
 
-const countries = new Intl.DisplayNames('fr', { type: 'region' })
 export function MuseumDetails({
   achievement,
   mode,
@@ -75,9 +75,9 @@ export function MuseumDetails({
         <article className="archive-card">
           <p className="archive-tag">{archiveClassification(achievement)} · {achievement.year}</p>
           <p className="archive-meta">
-            {achievement.countries.map((code) => countries.of(code) ?? code).join(', ')}
-            {' · '}{archiveCategoryNames[achievement.category]}
-            {achievement.lepine && ' · Concours Lépine'}
+            {achievement.countries.map(countryName).join(', ')}
+            {' · '}{categoryLabels[achievement.category]}
+            {achievement.lepine && ` · ${interfaceLabels.lepine}`}
           </p>
           <h2 id={titleId} tabIndex={-1}>{achievement.title}</h2>
 
