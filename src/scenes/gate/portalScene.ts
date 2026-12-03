@@ -14,8 +14,8 @@ import {
 import { portalFragment, portalVertex } from './portalMaterial'
 
 const halfWidth = 0.36
-const openingHeight = 3.3
-const wallDepth = 1.18
+const openingHeight = 4.1
+const wallDepth = 0.55
 const cameraHeight = 1.58
 const cameraDistance = 8.8
 const surfaces = { background: 0, wall: 1, floor: 2, solid: 3, haze: 4 } as const

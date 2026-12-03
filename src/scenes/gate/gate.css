@@ -21,10 +21,10 @@
 
 .museum-gate__scene::before {
   position: absolute;
-  inset-block-start: 22%;
+  inset-block-start: 11%;
   inset-inline-start: 50%;
   inline-size: clamp(1.75rem, 6svh, 3.6rem);
-  block-size: 51%;
+  block-size: 62%;
   transform: translateX(-50%);
   background: #fff4df;
   box-shadow: 0 0 2.5rem rgba(255, 180, 105, 0.19);
