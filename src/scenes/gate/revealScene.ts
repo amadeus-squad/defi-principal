@@ -5,6 +5,7 @@ import {
   BufferGeometry,
   CanvasTexture,
   Color,
+  Fog,
   Float32BufferAttribute,
   Group,
   LineBasicMaterial,
@@ -21,10 +22,20 @@ import {
 } from 'three'
 import { mountCursorScene } from './cursorScene'
 
-const view = { height: 0.15, distance: 7.5, targetHeight: 0.42, desktopFov: 38, mobileFov: 44 }
+const view = { height: 0.55, distance: 7.5, targetHeight: -0.3, desktopFov: 38, mobileFov: 44 }
 const floorHeight = -1.35
-const globeRadius = 2
-type Point = [number, number, number]
+const reach = 10
+const farZ = view.distance - reach
+const nearZ = view.distance - 0.55
+const haze = new Color(0x0e1a24)
+
+function seeded(seed: number) {
+  let state = seed >>> 0
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0
+    return state / 4294967296
+  }
+}
 
 function lineMesh(positions: number[], colors: number[]) {
   const geometry = new BufferGeometry()
@@ -49,12 +60,10 @@ function skyDome() {
       varying vec3 vDirection;
       void main() {
         vec3 direction = normalize(vDirection);
-        float height = smoothstep(-0.85, 0.95, direction.y);
-        vec3 color = mix(vec3(0.010, 0.018, 0.030), vec3(0.032, 0.060, 0.086), height);
-        float glow = exp(-pow(length(direction.xy - vec2(0.0, 0.10)) * 2.15, 2.0));
-        color += vec3(0.045, 0.095, 0.135) * glow;
-        float warmth = exp(-pow((direction.y + 0.24) * 5.2, 2.0)) * exp(-pow(direction.x * 2.4, 2.0));
-        color += vec3(0.085, 0.052, 0.022) * warmth;
+        float height = smoothstep(-0.9, 0.95, direction.y);
+        vec3 color = mix(vec3(0.016, 0.028, 0.040), vec3(0.026, 0.048, 0.070), height);
+        float band = exp(-pow((direction.y - 0.015) * 6.5, 2.0));
+        color += vec3(0.045, 0.072, 0.094) * band;
         gl_FragColor = vec4(color, 1.0);
       }
     `,
@@ -65,181 +74,144 @@ function skyDome() {
 }
 
 function floorGrid() {
+  const random = seeded(0x5eed2046)
   const positions: number[] = []
   const colors: number[] = []
-  const far = new Color(0x0b1119)
-  const near = new Color(0x60727f)
-  const warm = new Color(0x8a6638)
-  const color = new Color()
+  const palette = [
+    new Color(0x9aa8b2),
+    new Color(0x79858d),
+    new Color(0x64727d),
+    new Color(0x746b5c),
+    new Color(0x4e5a63),
+  ]
 
-  function tint(z: number, x = 0) {
-    const depth = MathUtils.clamp((z + 38) / 44, 0, 1)
-    color.lerpColors(far, near, depth * depth)
-    color.lerp(warm, Math.exp(-Math.abs(x) * 0.22) * 0.14 * depth)
-    return color
+  function depthFade(z: number) {
+    const distance = view.distance - z
+    return MathUtils.clamp((reach - distance) / (reach - 3), 0.05, 1)
   }
 
-  function push(x: number, z: number, tone: Color) {
-    positions.push(x, floorHeight, z)
-    colors.push(tone.r, tone.g, tone.b)
-  }
-
-  // Lines running towards the horizon: denser and brighter through the centre.
-  for (let line = -16; line <= 16; line++) {
-    const x = line * 0.5
-    const boost = 1 + 0.55 * Math.exp(-Math.abs(x) * 0.42)
-    const stops = [6.5, 2, -4, -10, -18, -28, -38]
-    for (let index = 0; index < stops.length - 1; index++) {
-      const start = stops[index]
-      const end = stops[index + 1]
-      for (const z of [start, end]) {
-        const tone = tint(z, x).clone().multiplyScalar(boost)
-        push(x, z, tone)
-      }
+  function segment(x1: number, z1: number, x2: number, z2: number, tint: Color, strength: number) {
+    positions.push(x1, floorHeight, z1, x2, floorHeight, z2)
+    for (const z of [z1, z2]) {
+      const tone = tint.clone().multiplyScalar(depthFade(z) * strength)
+      colors.push(tone.r, tone.g, tone.b)
     }
   }
 
-  // Cross lines turn the floor into a receding grid.
-  for (let z = -38; z <= 6; z += 2) {
-    const tone = tint(z)
-    push(-15, z, tone)
-    push(15, z, tone)
+  // Lines running away from the visitor: some fade early, some wobble, some are missing.
+  for (let index = -18; index <= 18; index++) {
+    const baseX = index * 0.45
+    const drift = (random() - 0.5) * 0.4
+    const tint = palette[Math.floor(random() * palette.length)].clone()
+    const defined = random() < 0.28
+    const strength = defined ? 0.85 + random() * 0.5 : 0.18 + random() * 0.55
+    const endZ = random() < 0.24 ? farZ + 0.6 + random() * 2.6 : farZ
+    let z = nearZ
+
+    while (z > endZ) {
+      const z2 = Math.max(endZ, z - (0.35 + random() * 2.4))
+      const wobbleA = Math.sin(z * 1.7 + index) * 0.02 + drift * 0.22
+      const wobbleB = Math.sin(z2 * 1.7 + index) * 0.02 + drift * 0.22
+      segment(baseX + wobbleA, z, baseX + wobbleB, z2, tint, strength * (0.55 + random() * 0.65))
+      z = z2 - (random() < 0.35 ? 0.15 + random() * 0.9 : 0)
+    }
   }
 
-  const horizon = new Color(0x18242e)
-  push(-30, -38, horizon)
-  push(30, -38, horizon)
+  // Cross lines: irregular spacing, broken runs and uneven tones.
+  let z = nearZ
+  while (z > farZ + 0.3) {
+    z -= 0.55 + random() * 0.85
+    if (random() < 0.18) continue
+
+    const width = 6.5 + random() * 8
+    const tint = palette[Math.floor(random() * palette.length)]
+    const strength = random() < 0.2 ? 0.65 + random() * 0.55 : 0.16 + random() * 0.5
+    let x = -width
+
+    while (x < width) {
+      const x2 = Math.min(width, x + 0.8 + random() * 3.5)
+      if (random() > 0.22) {
+        const jitter = (random() - 0.5) * 0.05
+        segment(x, z + jitter, x2, z + (random() - 0.5) * 0.05, tint, strength)
+      }
+      x = x2 + (random() < 0.25 ? 0.2 + random() * 1.2 : 0)
+    }
+  }
 
   return lineMesh(positions, colors)
 }
 
-function centerGlow() {
+function fogBank(random: () => number) {
   const canvas = document.createElement('canvas')
-  canvas.width = 256
-  canvas.height = 128
+  canvas.width = 512
+  canvas.height = 256
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Canvas is unavailable')
-  const gradient = context.createRadialGradient(128, 64, 0, 128, 64, 128)
-  gradient.addColorStop(0, 'rgba(201, 161, 90, 0.42)')
-  gradient.addColorStop(0.35, 'rgba(160, 112, 54, 0.16)')
-  gradient.addColorStop(1, 'rgba(0, 0, 0, 0)')
-  context.fillStyle = gradient
-  context.fillRect(0, 0, 256, 128)
+
+  for (let index = 0; index < 9; index++) {
+    const x = 90 + random() * 332
+    const y = 70 + random() * 116
+    const radius = 60 + random() * 120
+    const gradient = context.createRadialGradient(x, y, 0, x, y, radius)
+    gradient.addColorStop(0, 'rgba(255, 255, 255, 0.22)')
+    gradient.addColorStop(1, 'rgba(255, 255, 255, 0)')
+    context.fillStyle = gradient
+    context.fillRect(0, 0, canvas.width, canvas.height)
+  }
 
   const texture = new CanvasTexture(canvas)
-  const material = new MeshBasicMaterial({
-    map: texture,
-    transparent: true,
-    blending: AdditiveBlending,
-    depthWrite: false,
-    toneMapped: false,
-  })
-  const glow = new Mesh(new PlaneGeometry(12, 4), material)
-  glow.rotation.x = -Math.PI / 2
-  glow.position.set(0, floorHeight + 0.02, -7)
-  return glow
-}
+  const banks = [
+    { x: 0, y: floorHeight + 0.62, z: farZ, width: 34, height: 1.5, opacity: 0.6 },
+    { x: -6, y: floorHeight + 0.42, z: farZ + 0.5, width: 19, height: 1.05, opacity: 0.42 },
+    { x: 6.5, y: floorHeight + 0.38, z: farZ + 0.8, width: 17, height: 0.95, opacity: 0.36 },
+  ]
 
-function wireGlobe() {
   const group = new Group()
-  const positions: number[] = []
-  const colors: number[] = []
-  const near = new Color(0x93a5b3)
-  const far = new Color(0x232f3a)
-  const color = new Color()
-
-  function point(latitude: number, longitude: number): Point {
-    const ring = globeRadius * Math.cos(latitude)
-    return [ring * Math.sin(longitude), globeRadius * Math.sin(latitude), ring * Math.cos(longitude)]
-  }
-
-  function trace(pointAt: (progress: number) => Point, steps: number) {
-    let previous = pointAt(0)
-    for (let index = 1; index <= steps; index++) {
-      const next = pointAt(index / steps)
-      for (const vertex of [previous, next]) {
-        positions.push(...vertex)
-        color.lerpColors(far, near, MathUtils.clamp((vertex[2] / globeRadius + 1) / 2, 0, 1))
-        colors.push(color.r, color.g, color.b)
-      }
-      previous = next
-    }
-  }
-
-  for (let meridian = 0; meridian < 14; meridian++) {
-    const longitude = (meridian + 0.5) * Math.PI / 7
-    trace((progress) => point((progress - 0.5) * Math.PI, longitude), 36)
-  }
-  for (let parallel = -3; parallel <= 3; parallel++) {
-    const latitude = parallel * Math.PI / 9
-    trace((progress) => point(latitude, progress * Math.PI * 2), 72)
-  }
-
-  const core = new Mesh(
-    new SphereGeometry(globeRadius * 0.93, 40, 28),
-    new MeshBasicMaterial({ color: 0x060a10 }),
-  )
-
-  const atmosphere = new Mesh(
-    new SphereGeometry(globeRadius * 1.14, 40, 28),
-    new ShaderMaterial({
-      side: BackSide,
+  for (const bank of banks) {
+    const material = new MeshBasicMaterial({
+      map: texture,
+      color: 0x8198a8,
       transparent: true,
+      opacity: bank.opacity,
       depthWrite: false,
-      blending: AdditiveBlending,
-      uniforms: { tint: { value: new Color(0x4f7f9c) } },
-      vertexShader: /* glsl */ `
-        varying float vRim;
-        void main() {
-          vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
-          vec3 normal = normalize(normalMatrix * normal);
-          vec3 direction = normalize(-viewPosition.xyz);
-          vRim = pow(1.0 - abs(dot(normal, direction)), 2.6);
-          gl_Position = projectionMatrix * viewPosition;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        varying float vRim;
-        uniform vec3 tint;
-        void main() {
-          gl_FragColor = vec4(tint * vRim, vRim * 0.5);
-        }
-      `,
-    }),
-  )
+      fog: false,
+      toneMapped: false,
+    })
+    const plane = new Mesh(new PlaneGeometry(bank.width, bank.height), material)
+    plane.position.set(bank.x, bank.y, bank.z)
+    group.add(plane)
+  }
 
-  const lines = lineMesh(positions, colors)
-  group.add(core, lines, atmosphere)
-  group.position.set(0, 0.45, -7.2)
-  return { group, atmosphere }
+  return { group, texture }
 }
 
 function dustField() {
-  const count = 150
+  const random = seeded(0xa4d0)
+  const count = 120
   const positions = new Float32Array(count * 3)
   const colors = new Float32Array(count * 3)
   const speeds = new Float32Array(count)
-  const pale = new Color(0x9db6c8)
-  const gold = new Color(0xd8b07a)
+  const pale = new Color(0x8ba2b3)
+  const gold = new Color(0xc5a273)
   const color = new Color()
 
   for (let index = 0; index < count; index++) {
-    positions[index * 3] = (Math.random() - 0.5) * 17
-    positions[index * 3 + 1] = floorHeight + Math.random() * 6
-    positions[index * 3 + 2] = -11 + Math.random() * 15
-    color.lerpColors(pale, gold, Math.random() * 0.45)
+    positions[index * 3] = (random() - 0.5) * 15
+    positions[index * 3 + 1] = floorHeight + random() * 4.5
+    positions[index * 3 + 2] = farZ + random() * (nearZ - farZ)
+    color.lerpColors(pale, gold, random() * 0.4)
     colors.set([color.r, color.g, color.b], index * 3)
-    speeds[index] = 0.08 + Math.random() * 0.16
+    speeds[index] = 0.06 + random() * 0.14
   }
 
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new BufferAttribute(positions, 3))
   geometry.setAttribute('color', new BufferAttribute(colors, 3))
   const material = new PointsMaterial({
-    size: 0.04,
+    size: 0.035,
     vertexColors: true,
     transparent: true,
-    opacity: 0.62,
+    opacity: 0.5,
     depthWrite: false,
     blending: AdditiveBlending,
   })
@@ -250,52 +222,48 @@ function dustField() {
 
 export function mountScene(host: HTMLDivElement, interactive: boolean) {
   return mountCursorScene(host, interactive, () => {
-    const glow = centerGlow()
     const floor = floorGrid()
-    const globe = wireGlobe()
+    const fog = fogBank(seeded(0xf060))
     const dust = dustField()
 
     const scene = new Scene()
-    scene.background = new Color('#05070b')
+    scene.background = new Color('#070b11')
+    scene.fog = new Fog(haze, 6.2, 10.6)
     const sky = skyDome()
-    scene.add(sky, glow, floor, globe.group, dust.points)
+    scene.add(sky, floor, fog.group, dust.points)
 
     const positions = dust.points.geometry.getAttribute('position') as BufferAttribute
+    const fogOpacity = [0.6, 0.42, 0.36]
 
     return {
       scene,
       view,
       animate(seconds: number) {
-        globe.group.rotation.y = seconds * 0.055
-        const shimmer = 0.46 + Math.sin(seconds * 0.9) * 0.06
-        globe.atmosphere.material.opacity = shimmer
-
         for (let index = 0; index < positions.count; index++) {
-          const y = positions.getY(index) + dust.speeds[index] * 0.0016
-          positions.setY(index, y > floorHeight + 6 ? floorHeight : y)
-          positions.setX(index, positions.getX(index) + Math.sin(seconds * 0.35 + index) * 0.0006)
+          const y = positions.getY(index) + dust.speeds[index] * 0.0014
+          positions.setY(index, y > floorHeight + 4.5 ? floorHeight : y)
+          positions.setX(index, positions.getX(index) + Math.sin(seconds * 0.3 + index) * 0.0005)
         }
         positions.needsUpdate = true
-      },
-      resize(camera) {
-        floor.scale.x = MathUtils.clamp(camera.aspect * 0.9, 1, 1.8)
+
+        fog.group.children.forEach((plane, index) => {
+          if (plane instanceof Mesh && plane.material instanceof MeshBasicMaterial) {
+            plane.material.opacity = fogOpacity[index] + Math.sin(seconds * 0.18 + index) * 0.035
+          }
+        })
       },
       dispose() {
         sky.geometry.dispose()
         ;(sky.material as ShaderMaterial).dispose()
-        glow.geometry.dispose()
-        glow.material.map?.dispose()
-        glow.material.dispose()
         floor.geometry.dispose()
         floor.material.dispose()
-        globe.group.traverse((object) => {
-          if (object instanceof Mesh || object instanceof LineSegments) {
-            object.geometry.dispose()
-            const material = object.material
-            if (Array.isArray(material)) material.forEach((entry) => entry.dispose())
-            else material.dispose()
+        fog.group.children.forEach((plane) => {
+          if (plane instanceof Mesh) {
+            plane.geometry.dispose()
+            plane.material.dispose()
           }
         })
+        fog.texture.dispose()
         dust.points.geometry.dispose()
         dust.points.material.dispose()
       },

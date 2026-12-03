@@ -22,7 +22,7 @@ export function Discovery({
     <main className="museum-nav museum-discovery" data-mode={mode}>
       <div className="museum-discovery__chrome" aria-hidden="true">
         <span>Musée Amadeus</span>
-        <span>2006 — 2046</span>
+        <span>Archives</span>
       </div>
       <div className="museum-discovery__stage">
         {mode !== 'text' && (
@@ -32,10 +32,8 @@ export function Discovery({
             load={loadReveal}
           />
         )}
-        <div className="museum-discovery__titleblock">
-          <p className="museum-discovery__eyebrow">Archives de l’humanité</p>
+        <div className="museum-discovery__sr">
           <NavigationHeading title="2046" className="museum-discovery__title" />
-          <span className="museum-discovery__rule" aria-hidden="true" />
         </div>
       </div>
       <div className="museum-discovery__actions">

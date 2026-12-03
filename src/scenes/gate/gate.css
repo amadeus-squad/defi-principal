@@ -185,7 +185,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: radial-gradient(ellipse at 50% 52%, transparent 38%, rgba(3, 6, 10, 0.62) 100%);
+  background: radial-gradient(ellipse at 50% 60%, transparent 40%, rgba(3, 6, 10, 0.6) 100%);
   content: '';
   pointer-events: none;
 }
@@ -201,49 +201,13 @@
   visibility: visible;
 }
 
-.museum-discovery__titleblock {
+.museum-discovery__sr {
   position: absolute;
-  inset-block-start: clamp(3.2rem, 12svh, 7rem);
-  inset-inline: 0;
-  z-index: 2;
-  display: grid;
-  justify-items: center;
-  gap: clamp(0.55rem, 1.6svh, 1.05rem);
-  padding-inline: 1rem;
-  text-align: center;
-}
-
-.museum-discovery__eyebrow {
-  color: #8fa3b1;
-  font: 0.68rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0.34em;
-  text-transform: uppercase;
-}
-
-.museum-discovery .museum-discovery__title {
-  position: static;
-  inline-size: fit-content;
-  max-inline-size: none;
-  margin: 0;
-  transform: none;
-  color: transparent;
-  background-image: linear-gradient(90deg, #ffb179 0 50%, #a3d7ff 50% 100%);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter:
-    drop-shadow(0 0 1.1rem rgba(255, 158, 101, 0.22))
-    drop-shadow(0 0 2.8rem rgba(103, 177, 255, 0.18));
-  font: 500 clamp(5.2rem, 18vw, 13rem)/0.82 system-ui, sans-serif;
-  font-variant-numeric: lining-nums tabular-nums;
-  letter-spacing: -0.01em;
-}
-
-.museum-discovery__rule {
-  inline-size: min(11rem, 38vw);
+  inline-size: 1px;
   block-size: 1px;
-  background: linear-gradient(90deg, transparent, #5d7381 18%, #8fa6b4 50%, #5d7381 82%, transparent);
-  opacity: 0.75;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .museum-discovery__actions {
@@ -291,32 +255,15 @@
   .museum-discovery__chrome {
     letter-spacing: 0.14em;
   }
-
-  .museum-discovery__titleblock {
-    inset-block-start: clamp(3.4rem, 14svh, 6rem);
-  }
-
-  .museum-discovery .museum-discovery__title {
-    font-size: clamp(4.4rem, 31vw, 9rem);
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .museum-discovery[data-mode='full'] .museum-discovery__stage {
     animation: museum-reveal 950ms ease-out both;
   }
-
-  .museum-discovery[data-mode='full'] .museum-discovery__titleblock {
-    animation: museum-title-rise 1100ms cubic-bezier(0.22, 0.61, 0.36, 1) 120ms both;
-  }
 }
 
 @keyframes museum-reveal {
   from { opacity: 0; }
   to { opacity: 1; }
-}
-
-@keyframes museum-title-rise {
-  from { opacity: 0; transform: translateY(1.6rem); }
-  to { opacity: 1; transform: translateY(0); }
 }
