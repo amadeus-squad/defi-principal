@@ -4,7 +4,9 @@ import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { sampleAchievements } from '../src/app/fixtures'
 import { ExhibitionList } from '../src/ui/components/ExhibitionList'
+import { countryName, exhibitionCount } from '../src/i18n/fr/interface'
 import { MuseumControls } from '../src/ui/components/MuseumControls'
+import { SkipLink } from '../src/ui/components/SkipLink'
 
 let host: HTMLDivElement
 let root: Root
@@ -92,4 +94,22 @@ test('lists the exhibitions in HTML and sends the selected exhibition ID', async
   await act(() => root.render(<ExhibitionList achievements={[]} onSelect={onSelect} />))
   expect(host.textContent).toContain('Aucune exposition à afficher.')
   expect(host.querySelector('button')).toBeNull()
+})
+
+test('links to the given content target', async () => {
+  await act(() => root.render(<SkipLink target="contenu-principal" />))
+
+  const link = host.querySelector('a')
+  expect(link?.getAttribute('href')).toBe('#contenu-principal')
+  expect(link?.textContent).toBe('Aller au contenu')
+  expect(link?.className).toBe('museum-skip')
+})
+
+test('formats exhibition counts and falls back to the country code', () => {
+  expect(exhibitionCount(1)).toBe('1 exposition')
+  expect(exhibitionCount(3)).toBe('3 expositions')
+  expect(countryName('MR')).toBe('Mauritanie')
+  const of = vi.spyOn(Intl.DisplayNames.prototype, 'of').mockReturnValue(undefined)
+  expect(countryName('XK')).toBe('XK')
+  of.mockRestore()
 })
