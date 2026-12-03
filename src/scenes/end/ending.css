@@ -1,0 +1,58 @@
+.museum-ending {
+  --ending-ink: #f0e5d6;
+  --ending-muted: #c9b9a9;
+  --ending-accent: #ff9a6c;
+  --ending-mono: "JetBrains Mono", ui-monospace, monospace;
+  --ending-serif: "Instrument Serif", Georgia, serif;
+  display: grid;
+  place-items: center;
+  min-block-size: 74vh;
+  padding: clamp(1.25rem, 5vw, 5rem);
+  color: var(--ending-ink);
+  background:
+    radial-gradient(ellipse at 50% 65%, #523229 0%, #221811 42%, #110e0d 83%);
+}
+
+.museum-ending__content { width: min(100%, 53rem); }
+.museum-ending h1, .museum-ending h2 {
+  margin: 0;
+  font: 400 clamp(3rem, 9vw, 7rem)/0.95 var(--ending-serif);
+  letter-spacing: -0.015em;
+}
+
+.museum-ending p { max-width: 48ch; margin: 1rem 0; font: 1.05rem/1.55 system-ui, sans-serif; }
+.museum-ending .museum-ending__eyebrow {
+  color: var(--ending-accent);
+  font: 500 0.8rem/1.4 var(--ending-mono);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.museum-ending button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--ending-accent);
+  color: var(--ending-accent);
+  background: transparent;
+  font: 500 0.79rem/1.45 var(--ending-mono);
+  cursor: pointer;
+}
+
+.museum-ending button:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+.museum-ending button:focus-visible { outline: 2px solid var(--ending-ink); outline-offset: 3px; }
+.museum-ending__team { margin-block-start: clamp(2rem, 7vw, 4rem); padding-block-start: 1.2rem; border-block-start: 1px solid #735242; }
+.museum-ending__team h2 { font-size: clamp(2rem, 5vw, 3.5rem); }
+.museum-ending__team ul { margin: 1.25rem 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; }
+.museum-ending__team li { display: grid; gap: 0.25rem; font: 0.8rem/1.45 var(--ending-mono); }
+.museum-ending__team li span { color: var(--ending-muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .museum-ending[data-mode="full"] .museum-ending__content { animation: archive-arrival 380ms ease-out both; }
+  @keyframes archive-arrival {
+    from { opacity: 0.5; transform: translateY(0.5rem); }
+    to { opacity: 1; transform: none; }
+  }
+}
