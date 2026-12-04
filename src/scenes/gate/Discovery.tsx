@@ -10,13 +10,13 @@ const loadReveal = () => import('./revealScene')
 
 const FINALE_TEXT = 'Aujourd’hui 10/11/2046'
 
-type Step = 'archives' | 'reveal' | 'continue'
+type Step = 'archives' | 'reveal' | 'skip' | 'continue'
 
 /** Label, look and announcement of the single forward button for each step. */
 const STEPS: Record<Step, { label: string; className: string; status: string }> = {
   archives: { label: 'Accéder aux archives', className: 'museum-nav__action museum-discovery__action', status: '' },
-  // Pointer users click the orb; this button gives keyboards and screen readers the same reveal.
   reveal: { label: 'Interagir', className: 'museum-nav__action museum-discovery__action', status: '' },
+  skip: { label: 'Passer', className: 'museum-nav__action museum-discovery__action', status: '' },
   continue: { label: 'Continuer', className: 'museum-nav__action museum-discovery__action', status: 'Les archives de 2027 à 2046 sont révélées.' },
 }
 
@@ -29,6 +29,7 @@ export function Discovery({
   const [selected, setSelected] = useState<DiscoveryCard | null>(null)
   const [sceneMode, setSceneMode] = useState(mode)
   const [sceneLive, setSceneLive] = useState(false)
+  const [playing, setPlaying] = useState(false)
   const [sequenceReady, setSequenceReady] = useState(false)
   const [finale, setFinale] = useState(false)
   const closeButton = useRef<HTMLButtonElement>(null)
@@ -41,6 +42,7 @@ export function Discovery({
   if (mode !== sceneMode) {
     setSceneMode(mode)
     setSceneLive(false)
+    setPlaying(false)
     setSequenceReady(false)
     setFinale(false)
   }
@@ -71,11 +73,14 @@ export function Discovery({
 
   useEffect(() => {
     const onLive = () => setSceneLive(true)
-    const onReady = () => setSequenceReady(true)
+    const onRevealed = () => setPlaying(true)
+    const onReady = () => { setPlaying(false); setSequenceReady(true) }
     window.addEventListener('museum:discovery-scene-ready', onLive)
+    window.addEventListener('museum:discovery-revealed', onRevealed)
     window.addEventListener('museum:discovery-sequence-ready', onReady)
     return () => {
       window.removeEventListener('museum:discovery-scene-ready', onLive)
+      window.removeEventListener('museum:discovery-revealed', onRevealed)
       window.removeEventListener('museum:discovery-sequence-ready', onReady)
     }
   }, [])
@@ -89,12 +94,18 @@ export function Discovery({
   // Without a live interactive scene (text or light mode, no WebGL) or once
   // the finale is shown, the way forward is the archives.
   let step: Step = 'archives'
-  if (mode === 'full' && sceneLive && !finale) step = sequenceReady ? 'continue' : 'reveal'
+  if (mode === 'full' && sceneLive && !finale) {
+    if (sequenceReady) step = 'continue'
+    else if (playing) step = 'skip'
+    else step = 'reveal'
+  }
   const { label, className, status } = STEPS[step]
 
   const advance = () => {
     if (step === 'reveal') {
       window.dispatchEvent(new Event('museum:discovery-reveal'))
+    } else if (step === 'skip') {
+      window.dispatchEvent(new Event('museum:discovery-skip'))
     } else if (step === 'continue') {
       setFinale(true)
       window.dispatchEvent(new Event('museum:discovery-finale'))
