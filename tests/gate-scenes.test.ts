@@ -498,17 +498,16 @@ test('clicking the orb replaces it with nine archive cards that fade in with the
     expect(card.material.color.getHex()).toBe(0xffffff)
   })
 
-  // Captions are text, tagged historical or prospective, with the frame colour to match.
+  // Captions are text nodes for prospective archives, framed in blue, their years still hidden.
   const captions = labels()
   expect(captions.map((label) => label.querySelector('.title')!.textContent)).toContain('CRISPR-Cas9')
   const crispr = captions[1]
-  expect(crispr.className).toBe('museum-discovery__label')
-  expect(crispr.querySelector('.meta')!.textContent).toBe('2012Historique')
-  expect(((cards[1].children[0] as LineSegments).material as LineBasicMaterial).color.getHex()).toBe(0xe2603a)
-  const canopy = captions[2]
-  expect(canopy.className).toBe('museum-discovery__label future')
-  expect(canopy.querySelector('.meta')!.textContent).toBe('2034Scénario prospectif')
-  expect(((cards[2].children[0] as LineSegments).material as LineBasicMaterial).color.getHex()).toBe(0x5bb6d0)
+  expect(crispr.className).toBe('museum-discovery__label future')
+  expect(crispr.querySelector('.meta')!.textContent).toBe('2029Scénario prospectif')
+  expect(crispr.querySelector('.year')!.classList.contains('is-shown')).toBe(false)
+  for (const card of cards) {
+    expect(((card.children[0] as LineSegments).material as LineBasicMaterial).color.getHex()).toBe(0x5bb6d0)
+  }
 
   // Cards appear one after another, then settle at a slightly translucent rest.
   runFrames(1000)
@@ -517,11 +516,11 @@ test('clicking the orb replaces it with nine archive cards that fade in with the
   expect(cards[0].material.opacity).toBeCloseTo(0.5 * 0.88)
   expect(cards[8].material.opacity).toBe(0)
   expect(Number(captions[0].style.opacity)).toBeCloseTo(cards[0].material.opacity)
-  runFrames(5000)
+  runFrames(9100)
   for (const card of cards) expect(card.material.opacity).toBeCloseTo(0.88)
 
   // Each caption is pinned under its card's lower-left corner.
-  runFrames(5016)
+  runFrames(9116)
   cards.forEach((card, index) => {
     const anchor = screenOf(new Vector3(card.position.x - 1.7, card.position.y - 1.3, card.position.z))
     const placed = labelPlacement(captions[index])
@@ -695,7 +694,7 @@ test('with reduced motion the cards open as a still grid that is redrawn and sti
   expect(frames.size).toBe(0)
 
   clickScene(screenOf(cards[4].position))
-  expect(onCardSelect).toHaveBeenCalledWith(expect.objectContaining({ title: 'Dôme mycélien porteur', year: 2039, future: true }))
+  expect(onCardSelect).toHaveBeenCalledWith(expect.objectContaining({ title: 'Dôme mycélien porteur', year: 2035, future: true }))
   mounted.dispose()
 })
 
@@ -714,7 +713,224 @@ test('disposing the revealed scene releases every card, texture, caption and lis
 
   mounted.dispose()
   for (const release of [...releases, ...textures]) expect(release).toHaveBeenCalledOnce()
-  expect(removed).toHaveBeenCalledWith('museum:discovery-resume', expect.any(Function))
+  for (const type of ['resume', 'finale', 'reveal']) {
+    expect(removed).toHaveBeenCalledWith(`museum:discovery-${type}`, expect.any(Function))
+  }
   expect(host.querySelector('.museum-discovery__labels')).toBeNull()
   expect(labels()).toHaveLength(0)
+})
+
+/** Counts window events of `type` until `stop` is called. */
+function listen(type: string) {
+  const heard = vi.fn()
+  window.addEventListener(type, heard)
+  return { heard, stop: () => window.removeEventListener(type, heard) }
+}
+
+function shownYears() {
+  return labels().filter((label) => label.querySelector('.year')!.classList.contains('is-shown'))
+    .map((label) => label.querySelector('.year')!.textContent)
+}
+
+test('the cards enter one after another, each a beat after the previous one', () => {
+  seedRandom()
+  const { mounted, scene } = revealCards()
+  const cards = cardsOf(scene)
+
+  // The orb was clicked at 1 s; card i starts fading in at 1 + 0.85 i s.
+  cards.forEach((card, index) => {
+    runFrames((1 + index * 0.85 + 0.6) * 1000)
+    expect(card.material.opacity).toBeCloseTo(0.5 * 0.88)
+    for (const later of cards.slice(index + 1)) expect(later.material.opacity).toBe(0)
+  })
+  mounted.dispose()
+})
+
+test('once every card is in, the years 2027 to 2046 light up one by one before Continuer is offered', () => {
+  seedRandom()
+  const ready = listen('museum:discovery-sequence-ready')
+  const { mounted } = revealCards()
+
+  // The last card (born at 7.8 s) is not fully in yet.
+  runFrames(8900)
+  expect(shownYears()).toEqual([])
+  // Every card is in: the first year waits a short beat.
+  runFrames(9100)
+  runFrames(9400)
+  expect(shownYears()).toEqual([])
+
+  const years = ['2027', '2029', '2031', '2033', '2035', '2038', '2041', '2044', '2046']
+  years.forEach((_, index) => {
+    const time = 9500 + index * 600
+    runFrames(time)
+    expect(shownYears()).toEqual(years.slice(0, index + 1))
+    // Between two beats nothing new appears.
+    if (index < years.length - 1) {
+      runFrames(time + 300)
+      expect(shownYears()).toHaveLength(index + 1)
+    }
+  })
+  expect(ready.heard).not.toHaveBeenCalled()
+
+  runFrames(14400)
+  expect(ready.heard).toHaveBeenCalledOnce()
+  runFrames(14500)
+  runFrames(20000)
+  expect(ready.heard).toHaveBeenCalledOnce()
+  ready.stop()
+  mounted.dispose()
+})
+
+test('the finale clears the cards and brings the orb back blue, trembling and pulsing', () => {
+  seedRandom()
+  const loaded = loadTexturesNow()
+  const ready = listen('museum:discovery-sequence-ready')
+  const { mounted, scene, onCardSelect } = revealCards()
+  const cards = cardsOf(scene)
+  runFrames(5000)
+  const releases = cards.map((card) => vi.spyOn(card.material, 'dispose'))
+  const textures = loaded.map(({ texture }) => vi.spyOn(texture, 'dispose'))
+
+  window.dispatchEvent(new Event('museum:discovery-finale'))
+  expect(cardsOf(scene)).toHaveLength(0)
+  expect(labels()).toHaveLength(0)
+  for (const release of [...releases, ...textures]) expect(release).toHaveBeenCalledOnce()
+  const orb = orbOf(scene)! as Mesh<PlaneGeometry, MeshBasicMaterial>
+  expect(orb.material.color.getHex()).toBe(0x7fdcff)
+
+  // Every frame the orb shakes sideways and beats faster than before.
+  for (const time of [6000, 6016, 6250]) {
+    runFrames(time)
+    const seconds = time / 1000
+    expect(orb.position.x).toBeCloseTo(Math.cos(seconds * 23) * 0.025)
+    expect(orb.position.y).toBeCloseTo(5.6 + Math.sin(seconds * 1.4) * 0.35 + Math.sin(seconds * 18) * 0.03)
+    expect(orb.scale.x).toBeCloseTo(1.15 + Math.sin(seconds * 1.8) * 0.15)
+  }
+  expect(frames.size).toBe(1)
+
+  // Pointing at or clicking the blue orb does nothing, and a second finale changes nothing.
+  const at = screenOf(orb.position)
+  pointer('pointermove', at.x, at.y)
+  runFrames(6266)
+  expect(host.style.cursor).toBe('')
+  clickScene(at)
+  expect(cardsOf(scene)).toHaveLength(0)
+  expect(onCardSelect).not.toHaveBeenCalled()
+  window.dispatchEvent(new Event('museum:discovery-finale'))
+  expect(scene.children.filter((child) => child === orb)).toHaveLength(1)
+
+  // With no cards left, the sequence never reports itself ready.
+  runFrames(30000)
+  expect(ready.heard).not.toHaveBeenCalled()
+  ready.stop()
+  mounted.dispose()
+})
+
+test('the orb stays white and level before the finale', () => {
+  const mounted = mountReveal(host, true)!
+  runFrames(6000)
+  const orb = orbOf(lastFrame().scene)! as Mesh<PlaneGeometry, MeshBasicMaterial>
+  expect(orb.position.x).toBe(0)
+  expect(orb.scale.x).toBeCloseTo(1.15 + Math.sin(6 * 1.1) * 0.15)
+  expect(orb.material.color.getHex()).toBe(0xdce7f0)
+  mounted.dispose()
+})
+
+test('with reduced motion every year shows at once and the finale draws a still blue orb', () => {
+  reducedMotion.matches = true
+  const ready = listen('museum:discovery-sequence-ready')
+  const mounted = mountReveal(host, true)!
+  settle(0)
+  const scene = lastFrame().scene
+  clickScene(screenOf(orbOf(scene)!.position))
+  settle(100)
+
+  expect(shownYears()).toHaveLength(9)
+  expect(ready.heard).toHaveBeenCalledOnce()
+
+  window.dispatchEvent(new Event('museum:discovery-finale'))
+  // No loop runs, so the finale asks for exactly one frame and stops.
+  expect(frames.size).toBe(1)
+  settle(200)
+  expect(frames.size).toBe(0)
+  expect(lastFrame().scene).toBe(scene)
+  expect(cardsOf(scene)).toHaveLength(0)
+  const orb = orbOf(scene)! as Mesh<PlaneGeometry, MeshBasicMaterial>
+  expect(orb.material.color.getHex()).toBe(0x7fdcff)
+  expect(orb.scale.x).toBe(1)
+  expect([orb.position.x, orb.position.y, orb.position.z]).toEqual([0, 5.6, -13])
+  ready.stop()
+  mounted.dispose()
+})
+
+test('an interactive reveal announces itself and opens from the keyboard reveal event once', () => {
+  const live = listen('museum:discovery-scene-ready')
+  const mounted = mountReveal(host, true)!
+  expect(live.heard).toHaveBeenCalledOnce()
+  runFrames(500)
+  const scene = lastFrame().scene
+
+  window.dispatchEvent(new Event('museum:discovery-reveal'))
+  expect(orbOf(scene)).toBeUndefined()
+  expect(cardsOf(scene)).toHaveLength(9)
+  // The animated reveal keeps its frame loop running.
+  expect(frames.size).toBe(1)
+
+  window.dispatchEvent(new Event('museum:discovery-reveal'))
+  expect(cardsOf(scene)).toHaveLength(9)
+  expect(labels()).toHaveLength(9)
+  live.stop()
+  mounted.dispose()
+})
+
+test('a passive reveal neither announces itself nor opens from the reveal event', () => {
+  const live = listen('museum:discovery-scene-ready')
+  const mounted = mountReveal(host, false)!
+  runFrames(500)
+  window.dispatchEvent(new Event('museum:discovery-reveal'))
+  expect(live.heard).not.toHaveBeenCalled()
+  expect(orbOf(lastFrame().scene)).toBeDefined()
+  expect(labels()).toHaveLength(0)
+  live.stop()
+  mounted.dispose()
+})
+
+test('images that arrive after their card is gone are released, not applied', () => {
+  const pending: { texture: Texture<HTMLImageElement>; onLoad: (texture: Texture<HTMLImageElement>) => void }[] = []
+  vi.spyOn(TextureLoader.prototype, 'load').mockImplementation((_url, onLoad) => {
+    const texture = new Texture<HTMLImageElement>()
+    pending.push({ texture, onLoad: onLoad! })
+    return texture
+  })
+  const { mounted, scene } = revealCards()
+  const cards = cardsOf(scene)
+
+  // The first image arrives in time; the rest only after the finale.
+  pending[0].onLoad(pending[0].texture)
+  expect(cards[0].material.map).toBe(pending[0].texture)
+  window.dispatchEvent(new Event('museum:discovery-finale'))
+  for (const { texture, onLoad } of pending.slice(1)) {
+    const release = vi.spyOn(texture, 'dispose')
+    onLoad(texture)
+    expect(release).toHaveBeenCalledOnce()
+  }
+  for (const card of cards.slice(1)) expect(card.material.map).toBeNull()
+  mounted.dispose()
+})
+
+test('disposing mid-sequence stops every frame and ignores later sequence events', () => {
+  seedRandom()
+  const ready = listen('museum:discovery-sequence-ready')
+  const { mounted, scene } = revealCards()
+  runFrames(5000)
+  expect(frames.size).toBe(1)
+
+  mounted.dispose()
+  expect(frames.size).toBe(0)
+  window.dispatchEvent(new Event('museum:discovery-finale'))
+  window.dispatchEvent(new Event('museum:discovery-reveal'))
+  expect(frames.size).toBe(0)
+  expect(orbOf(scene)).toBeUndefined()
+  expect(ready.heard).not.toHaveBeenCalled()
+  ready.stop()
 })
