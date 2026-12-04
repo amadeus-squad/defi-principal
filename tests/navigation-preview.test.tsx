@@ -119,15 +119,15 @@ test('unknown filters, empty rooms and stray paths are redirected', async () => 
 
 test('Cosette accompanies the archive visit through the return to 2026', async () => {
   await visit('#/discovery')
-  expect(document.querySelector('figcaption')?.textContent).toContain('2046')
+  expect(document.querySelector('figcaption')?.textContent).toContain('« Accéder aux archives »')
   await visit('#/carte/annee')
-  expect(document.querySelector('figcaption')?.textContent).toContain('Choisis une salle')
+  expect(document.querySelector('figcaption')?.textContent).toContain('« Entrer dans la salle »')
   await visit('#/salle/annee/2018')
-  expect(document.querySelector('figcaption')?.textContent).toContain('Ouvre une archive')
+  expect(document.querySelector('figcaption')?.textContent).toContain('« Restaurer le souvenir »')
   await act(() => button('Balise orbitale').click())
   await act(() => button('Restaurer le souvenir').click())
   await act(() => button('Fermer le livre').click())
-  expect(document.querySelector('figcaption')?.textContent).toContain('Un souvenir de plus')
+  expect(document.querySelector('figcaption')?.textContent).toContain('« Terminer la visite »')
   const finish = document.querySelector<HTMLAnchorElement>('a[href="#/fin"]')!
   await act(() => finish.click())
   expect(heading()).toBe('Retour vers 2026')
