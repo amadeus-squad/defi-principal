@@ -782,6 +782,24 @@ test('once every card is in, the years 2027 to 2046 light up one by one before C
   mounted.dispose()
 })
 
+test('skipping a running reveal shows all years and announces readiness only once', () => {
+  seedRandom()
+  const ready = listen('museum:discovery-sequence-ready')
+  const { mounted, scene } = revealCards()
+  const skip = () => window.dispatchEvent(new Event('museum:discovery-skip'))
+
+  expect(shownYears()).toEqual([])
+  skip()
+  expect(shownYears()).toEqual(['2027', '2029', '2031', '2033', '2035', '2038', '2041', '2044', '2046'])
+  expect(cardsOf(scene).every((card) => card.material.opacity === 0.88)).toBe(true)
+  skip()
+  runFrames(20000)
+  expect(ready.heard).toHaveBeenCalledOnce()
+
+  ready.stop()
+  mounted.dispose()
+})
+
 test('the finale clears the cards and brings the orb back blue, trembling and pulsing', () => {
   seedRandom()
   const loaded = loadTexturesNow()

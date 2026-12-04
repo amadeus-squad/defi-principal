@@ -386,8 +386,7 @@ export function mountScene(
       requestDraw()
     }
     const onSkip = () => {
-      if (finaleStarted || sequenceReadyFired) return
-      if (!revealed) spawnCards(performance.now() / 1000)
+      if (!revealed || finaleStarted || sequenceReadyFired) return
       for (const c of cards) {
         c.born = -1e9
         c.mesh.material.opacity = 0.88
