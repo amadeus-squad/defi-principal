@@ -20,7 +20,7 @@ declare global {
   interface Window { __viewer?: { setClip: (c: MnemoClip) => void; step: (dt: number) => void; stats: () => { calls: number; triangles: number } } }
 }
 
-function Rig({ clip }: { clip: MnemoClip }) {
+function Rig({ clip }: Readonly<{ clip: MnemoClip }>) {
   const g = useRef<THREE.Group>(null!);
   const look = useRef(new THREE.Vector3(0, 1.1, 3));
   useFrame(({ clock }) => {
@@ -37,14 +37,17 @@ function Driver() {
   useEffect(() => {
     window.__viewer = {
       ...window.__viewer!,
-      step: (dt: number) => { t.current += dt * 1000; advance(t.current); },
+      // frameloop "never": R3F takes the timestamp as the clock time in seconds (delta = timestamp - elapsedTime)
+      step: (dt: number) => { t.current += dt; advance(t.current); },
       stats: () => ({ calls: gl.info.render.calls, triangles: gl.info.render.triangles }),
     };
   }, [advance, gl]);
   useEffect(() => {
     if (STEP) return;
     const hud = document.getElementById("hud")!;
-    let frames = 0, last = performance.now(), id = 0;
+    let frames = 0;
+    let last = performance.now();
+    let id = 0;
     const tick = () => {
       frames++;
       const now = performance.now();

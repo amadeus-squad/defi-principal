@@ -1,9 +1,10 @@
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { dracoDecoder } from './scripts/draco-decoder.js'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), dracoDecoder()],
   build: {
     rollupOptions: {
       // The landing page links to the navigation preview until the screens are wired into the router.
@@ -21,9 +22,6 @@ export default defineConfig({
     },
     coverage: {
       include: ['src/**/*.{js,jsx,ts,tsx}', 'scripts/**/*.js', 'examples/**/*.{js,jsx,ts,tsx}'],
-      // Cosette's WebGL scene (R3F canvas, GLB, shaders on the GPU) cannot run in jsdom: checked in the browser
-      // with src/cosette/viewer.html. Her logic, look, voice and HUD are covered by tests/cosette*.test.ts(x).
-      exclude: ['src/cosette/Mnemo3D.tsx', 'src/cosette/MnemoCompanion.tsx', 'src/cosette/viewer/**'],
       // SonarCloud requires 80% coverage on new code; hold every file to it.
       thresholds: { lines: 80, perFile: true },
     },

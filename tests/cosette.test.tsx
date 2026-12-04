@@ -174,12 +174,10 @@ describe('voice', () => {
     expect(voiceBase({ VITE_COSETTE_VOICE_URL: 'https://vps.example/voice/' })).toBe('https://vps.example/voice/')
   })
 
-  test('a clip that throws on play leaves her silent', () => {
-    const play = vi.spyOn(FakeAudio.prototype, 'play').mockImplementation(() => {
-      throw new Error('broken')
-    })
+  test('a clip that fails to play leaves her silent', async () => {
+    const play = vi.spyOn(FakeAudio.prototype, 'play').mockImplementation(() => Promise.reject(new Error('broken')))
     speak(['hello'])
-    expect(speaking()).toBe(false)
+    await vi.waitFor(() => expect(speaking()).toBe(false))
     play.mockRestore()
   })
 
@@ -212,6 +210,19 @@ describe('voice', () => {
     FakeAudio.refuse = null
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyX' }))
     expect(speaking()).toBe(true)
+  })
+
+  test('a voice still waiting for a gesture is forgotten when the HUD goes away', async () => {
+    FakeAudio.refuse = 'NotAllowedError'
+    act(() => root.render(<MnemoHud />))
+    act(() => useMnemoStore.getState().say(LINES.hello, false))
+    await flush()
+    act(() => root.render(<span />))
+    FakeAudio.refuse = null
+    const before = FakeAudio.all.length
+    window.dispatchEvent(new PointerEvent('pointerdown'))
+    expect(speaking()).toBe(false)
+    expect(FakeAudio.all).toHaveLength(before)
   })
 })
 

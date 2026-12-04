@@ -33,7 +33,8 @@ export function stopVoice() {
   if (!current) return;
   current.done = true;
   for (const a of current.audios) {
-    a.onended = a.onerror = null;
+    a.onended = null;
+    a.onerror = null;
     a.pause();
     a.removeAttribute("src");
     a.load();
@@ -61,13 +62,7 @@ export function speak(ids: string[]) {
     if (!a) return end();
     a.onended = () => playAt(k + 1);
     a.onerror = end; // missing / undecodable clip: the text stays, the voice stops
-    let started: Promise<void>;
-    try {
-      started = a.play();
-    } catch {
-      return end();
-    }
-    started.catch((e: unknown) => {
+    a.play().catch((e: unknown) => {
       // autoplay refused (no key press / click yet): say it at the first interaction if it is still shown
       if (k === 0 && e instanceof DOMException && e.name === "NotAllowedError") waitForGesture(ids);
       end();
@@ -77,18 +72,25 @@ export function speak(ids: string[]) {
 }
 
 let pending: string[] | null = null;
+/** stops waiting for a gesture (no listener left behind once the HUD is gone) */
+let cancelGesture: (() => void) | null = null;
 function waitForGesture(ids: string[]) {
   const first = pending === null;
   pending = ids;
   if (!first) return;
-  const go = () => {
+  const cancel = () => {
     window.removeEventListener("keydown", go, true);
     window.removeEventListener("pointerdown", go, true);
-    const ids2 = pending;
     pending = null;
+    cancelGesture = null;
+  };
+  const go = () => {
+    const ids2 = pending;
+    cancel();
     const st = useMnemoStore.getState();
     if (ids2 && st.bubble?.voice === ids2 && !st.quiet) speak(ids2);
   };
+  cancelGesture = cancel;
   window.addEventListener("keydown", go, true);
   window.addEventListener("pointerdown", go, true);
 }
@@ -105,6 +107,7 @@ export function useVoiceSync() {
     });
     return () => {
       unsub();
+      cancelGesture?.();
       stopVoice();
     };
   }, []);

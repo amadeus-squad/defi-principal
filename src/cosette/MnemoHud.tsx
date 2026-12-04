@@ -15,6 +15,12 @@ function toggleQuiet() {
   st.say(goingQuiet ? LINES.quietOn : LINES.quietOff, false);
 }
 
+/** while she hides: how close the player is, from far to hot */
+function objectiveLine(warmth: number) {
+  if (warmth > 0.85) return LINES.hot;
+  return warmth > 0.45 ? LINES.warm : LINES.hint;
+}
+
 /** Top-centre objective + memory counter, keyboard (E talk, M quiet) and the screen-reader live copy. */
 export function MnemoHud() {
   const phase = useMnemoStore((s) => s.phase);
@@ -44,8 +50,7 @@ export function MnemoHud() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const objective =
-    phase === "hidden" ? (warmth > 0.85 ? LINES.hot : warmth > 0.45 ? LINES.warm : LINES.hint).text : null;
+  const objective = phase === "hidden" ? objectiveLine(warmth).text : null;
 
   return (
     <div className="mnemoHud" lang="fr">
