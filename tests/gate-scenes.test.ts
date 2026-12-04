@@ -325,11 +325,49 @@ test('the reveal looks over a foggy ground and turns toward the pointer', () => 
   expect(turned.x).toBeCloseTo(-0.38 + 0.07, 3)
   expect(turned.y).toBeCloseTo(-0.16, 3)
 
-  // The reveal has no entrance to travel through, but it keeps animating.
+  // The reveal has no entrance to travel through: the camera stays put.
   mounted.enter(100)
-  expect(frames.size).toBe(1)
+  runFrames(10_000)
+  expect(lastFrame().position).toEqual({ x: 0, y: 9, z: 0 })
   mounted.dispose()
+  expect(frames.size).toBe(0)
   expect(renderers[0].dispose).toHaveBeenCalledOnce()
+})
+
+test('the reveal orb floats and pulses, and holds still with reduced motion', () => {
+  const mounted = mountReveal(host, true)!
+  runFrames(0)
+  const orb = lastFrame().scene.children.find(
+    (child) => (child as { geometry?: { type?: string } }).geometry?.type === 'SphereGeometry',
+  )!
+  expect(orb.position.z).toBe(-13)
+
+  const samples = [0, 600, 1200, 1800].map((time) => {
+    runFrames(time)
+    return { y: orb.position.y, scale: orb.scale.x }
+  })
+  for (const { y, scale } of samples) {
+    expect(y).toBeGreaterThanOrEqual(5.6 - 0.35)
+    expect(y).toBeLessThanOrEqual(5.6 + 0.35)
+    expect(scale).toBeGreaterThanOrEqual(1)
+    expect(scale).toBeLessThanOrEqual(1.3)
+  }
+  expect(new Set(samples.map(({ y }) => y)).size).toBeGreaterThan(1)
+  // The orb keeps animating, so the scene keeps asking for frames.
+  expect(frames.size).toBe(1)
+
+  reducedMotion.matches = true
+  for (const listener of reducedMotion.listeners) listener()
+  settle(2000)
+  const frozen = { y: orb.position.y, scale: orb.scale.x }
+  runFrames(5000)
+  expect({ y: orb.position.y, scale: orb.scale.x }).toEqual(frozen)
+  expect(frames.size).toBe(0)
+
+  const geometry = (orb as unknown as { geometry: { dispose(): void } }).geometry
+  const release = vi.spyOn(geometry, 'dispose')
+  mounted.dispose()
+  expect(release).toHaveBeenCalledOnce()
 })
 
 test('the reveal paints a smaller ground texture on narrow screens', () => {
