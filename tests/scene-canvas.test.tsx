@@ -306,3 +306,15 @@ test('the discovery button walks from reveal to continue, the 2046 finale and th
   expect(props.onRevealFuture).toHaveBeenCalledOnce()
   for (const type of ['museum:discovery-reveal', 'museum:discovery-finale']) window.removeEventListener(type, record)
 })
+
+test('clicking the blue orb opens the maps, and leaving the discovery stops listening', async () => {
+  const props = { revealing: true, onStartRevelation: vi.fn(), onRevealFuture: vi.fn(), onSkip: vi.fn() }
+  await act(() => root.render(<Discovery mode="full" {...props} />))
+
+  await act(() => { window.dispatchEvent(new Event('museum:discovery-go-maps')) })
+  expect(props.onRevealFuture).toHaveBeenCalledOnce()
+
+  await act(() => root.render(null))
+  window.dispatchEvent(new Event('museum:discovery-go-maps'))
+  expect(props.onRevealFuture).toHaveBeenCalledOnce()
+})
