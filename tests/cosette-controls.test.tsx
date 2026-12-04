@@ -125,7 +125,7 @@ describe('JourneyCosette controls and accessibility', () => {
     await act(() => revealBtn.click())
     expect(host.querySelector('[role="status"]')?.textContent).toContain('« Restaurer le souvenir »')
 
-    // Switch to Bavarde (2): triggers an inactivity nudge after 15 s and resets on keydown.
+    // Switch to Bavarde (2): triggers an inactivity nudge after 12 s and resets on keydown.
     await act(() => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(slider, '2')
       slider.dispatchEvent(new Event('input', { bubbles: true }))
@@ -133,12 +133,12 @@ describe('JourneyCosette controls and accessibility', () => {
     })
     expect(loadCosettePreferences().verbosity).toBe(2)
 
-    await act(() => vi.advanceTimersByTime(10_000))
+    await act(() => vi.advanceTimersByTime(8_000))
     await act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' })))
-    await act(() => vi.advanceTimersByTime(10_000))
+    await act(() => vi.advanceTimersByTime(8_000))
     expect(host.querySelector('[role="status"]')?.textContent).not.toContain(BAVARDE_NUDGE)
 
-    await act(() => vi.advanceTimersByTime(6_000))
+    await act(() => vi.advanceTimersByTime(5_000))
     expect(host.querySelector('[role="status"]')?.textContent).toContain(BAVARDE_NUDGE)
 
     // Press Escape inside the settings panel to close it and restore focus.

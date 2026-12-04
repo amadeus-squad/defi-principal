@@ -97,8 +97,42 @@ de `MuseumScreens`. Fournir le catalogue via la propriété facultative
 `relatedCatalogue` pour afficher les titres et les types des expositions liées.
 `RestoredMemories` reçoit les expositions et les identifiants restaurés du store.
 
-## Cosette, la mascotte
+## Défi CESI — Mascotte
 
-Cosette, gardienne des souvenirs, est la mascotte 3D du défi CESI Arras. Son code est dans
-[src/cosette](src/cosette/README.md), son modèle dans `public/mnemo/`, ses sources Blender dans [amadeus-squad/context-mascot](https://github.com/amadeus-squad/context-mascot/tree/main/cosette3d).
-Pour la voir seule, lancer `npm run dev` puis ouvrir `/src/cosette/viewer.html`.
+- **Application déployée (test direct sans installation) :** https://amadeus-archive-2046.web.app/
+- **Visionneuse 3D dédiée à Cosette :** https://amadeus-archive-2046.web.app/src/cosette/viewer.html
+- **Code et documentation technique :** [src/cosette](src/cosette/README.md) · Modèle 3D dans `public/mnemo/` · Sources Blender dans [amadeus-squad/context-mascot](https://github.com/amadeus-squad/context-mascot/tree/main/cosette3d)
+
+### Concept de la mascotte
+
+**Cosette, gardienne des souvenirs**, est une mascotte 3D originale conçue pour le musée d’archives de 2046 de l’équipe Amadeus. Elle accompagne le visiteur tout au long du parcours avec 9 animations 3D, un léger suivi du pointeur, une luminosité qui évolue avec la progression et une voix française pré-enregistrée optionnelle — sans jamais bloquer l’interface ni imposer sa présence.
+
+### Parcours de test rapide (3 minutes pour le jury)
+
+| Situation déclenchante | Comment la reproduire rapidement | Réaction de Cosette |
+|---|---|---|
+| **1. Accueil sur la page principale** | Ouvrir https://amadeus-archive-2046.web.app/ | Cosette apparaît (`appear`, `talk`), indique comment rejoindre le portail et propose le bouton **Écouter Cosette**. |
+| **2. Passage du portail & découverte 2046** | Cliquer sur **« Plonger dans le musée »**, puis **« Explorer »**, puis avancer les étapes (**Interagir**, **Passer**, **Continuer**, **Accéder aux archives**) | Cosette change d’animation (`point`, `think`, `talk`) et adapte sa consigne exacte à chaque étape réelle de la scène. |
+| **3. Carte, salle d’archives & restauration d’un souvenir** | Choisir une salle sur la carte, ouvrir une archive, puis cliquer sur **« Restaurer le souvenir »** | Cosette passe en mode célébration (`celebrate`), augmente son éclat et guide vers une autre archive ou la fin de visite. |
+| **4. Inactivité prolongée (~25 s)** | Rester inactif ~25 secondes sur n’importe quel écran (ou ~12 s en niveau **Bavarde**) sans toucher la souris ni le clavier | Cosette ajoute automatiquement un rappel bienveillant ; toute interaction remet le minuteur à zéro. |
+| **5. Mode dégradé / sans WebGL ou mode texte** | Basculer en mode texte (ou désactiver WebGL) | Le modèle 3D est masqué sans erreur ; Cosette reste parfaitement lisible et exploitable en texte (`role="status"`). |
+| **6. Retour en 2026 & au revoir** | Cliquer sur **« Terminer la visite »** puis **« Arriver en 2026 »** | Cosette enchaîne les animations de transition (`sleep`, `wake`, `talk`) puis salue le visiteur (`celebrate`, `disappear`). |
+
+### Contrôle utilisateur, mémorisation et bonus Clippy
+
+Directement depuis le bandeau de Cosette (entièrement utilisable au clavier via `Tab`, `Entrée`/`Espace` et `Échap`) :
+
+- **Réduire / Afficher Cosette :** replie Cosette dans un discret bouton en bas à droite et coupe la voix.
+- **Taire / Réactiver :** passe Cosette en mode silencieux (`aria-pressed`), masque le bouton audio et supprime les relances.
+- **Réglages → Fréquence (`Discrète` ↔ `Équilibrée` ↔ `Bavarde`) :**
+  - **Discrète :** masque le texte derrière un bouton *« Afficher l’indice »* et désactive toute relance d’inactivité.
+  - **Équilibrée (par défaut) :** affiche l’aide contextuelle de l’étape et propose un rappel doux après 25 s d’inactivité.
+  - **Bavarde :** affiche l’aide contextuelle et relance plus vite après 12 s d’inactivité.
+- **Bonus — Mode Clippy (insistant) :** activable dans **Réglages → « Mode Clippy (insistant) »** ; Cosette affiche un badge *Mode Clippy*, relance régulièrement avec des phrases volontairement insistantes et se désactive en un clic via **« Calmer Cosette »** pour comparer avec le réglage sobre.
+- **Mémorisation (`localStorage`) :** tous les choix (`minimized`, `muted`, `verbosity`, `clippy`) sont sauvegardés sous la clé `cosette:preferences:v1` ([cosettePreferences.ts](src/cosette/cosettePreferences.ts)). Recharger la page conserve exactement l’état choisi.
+
+### Accessibilité
+
+- **Clavier complet :** tous les contrôles sont des boutons et curseurs natifs avec focus visible (`:focus-visible`), `aria-expanded`, `aria-pressed`, `aria-controls`, `aria-valuetext`, et fermeture du panneau réglages par `Échap` avec retour du focus.
+- **Sans son :** 100 % compréhensible par le texte (`role="status"`, `aria-live="polite"`) ; la lecture vocale est déclenchée à la demande.
+- **Animations réduites :** respect strict de `prefers-reduced-motion` dans les feuilles de style ([journey-cosette.css](src/cosette/journey-cosette.css)) et dans le moteur 3D ([JourneyModel.tsx](src/cosette/JourneyModel.tsx)).

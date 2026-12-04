@@ -32,7 +32,10 @@ const journeyVoiceBase = voiceBase({
   VITE_COSETTE_VOICE: import.meta.env.VITE_COSETTE_VOICE ?? 'on',
 })
 
-const BAVARDE_IDLE_MS = 15_000
+const IDLE_DELAY_MS: Partial<Record<CosetteVerbosity, number>> = {
+  1: 25_000,
+  2: 12_000,
+}
 const CLIPPY_INTERVAL_MS = 8_000
 
 export type JourneyStage = keyof typeof journey
@@ -156,7 +159,7 @@ function CosetteMessage({
   return (
     <span role="status" aria-live="polite">
       {line}
-      {prefs.verbosity === 2 && idleNudge ? ` ${BAVARDE_NUDGE}` : ''}
+      {prefs.verbosity >= 1 && idleNudge ? ` ${BAVARDE_NUDGE}` : ''}
     </span>
   )
 }
@@ -212,13 +215,14 @@ export function JourneyCosette({ stage, lineId = stage, textOnly = false }: Read
 
   useEffect(() => {
     setIdleNudge(false)
-    if (prefs.minimized || prefs.muted || prefs.clippy || prefs.verbosity !== 2) return
+    const delay = IDLE_DELAY_MS[prefs.verbosity]
+    if (prefs.minimized || prefs.muted || prefs.clippy || delay === undefined) return
 
-    let timer = window.setTimeout(() => setIdleNudge(true), BAVARDE_IDLE_MS)
+    let timer = window.setTimeout(() => setIdleNudge(true), delay)
     const reset = () => {
       window.clearTimeout(timer)
       setIdleNudge(false)
-      timer = window.setTimeout(() => setIdleNudge(true), BAVARDE_IDLE_MS)
+      timer = window.setTimeout(() => setIdleNudge(true), delay)
     }
 
     window.addEventListener('pointerdown', reset, { passive: true })
