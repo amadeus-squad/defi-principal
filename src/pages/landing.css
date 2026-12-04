@@ -62,7 +62,6 @@ margin:0;background:var(--bg);color:var(--ink);font:400 13px/1.7 var(--mono);let
 .landing-page .call{position:absolute;left:1%;top:3%;max-width:320px;border-left:1px solid var(--line);padding-left:14px}
 .landing-page .call h3{font:400 clamp(20px,2.4vw,28px)/1.15 var(--num);letter-spacing:.03em;margin:4px 0 8px}
 .landing-page .call p{margin:0 0 10px;font-size:11px;color:var(--mute)}
-.landing-page .lbl{font:400 9px var(--mono);letter-spacing:.12em}
 @media (max-width:700px){.landing-page .call{display:none}}
 /* curseur */
 .landing-page .fx{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:0;transition:opacity .3s;--mx:50%;--my:50%;background:radial-gradient(circle 260px at var(--mx) var(--my),rgba(108,195,213,.09),transparent 70%)}

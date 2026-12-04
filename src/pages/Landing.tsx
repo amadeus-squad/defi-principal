@@ -10,18 +10,33 @@ const EVENTS = [
   { y: 2039, t: 'Prospectif · en effacement', d: 'Plus l’horizon s’éloigne, plus le tracé se brouille. Cette pièce reste à imaginer : elle attend d’être restaurée.', p: 1 },
 ]
 
-const pos = (y) => ((y - 2006) / 40) * 92 + 4
+const pos = (y: number) => ((y - 2006) / 40) * 92 + 4
 const YEARS = Array.from({ length: 21 }, (_, i) => 2006 + i * 2)
 const AXIS_POP = new Set([2008, 2012, 2016, 2021, 2025])
 const AXIS_FUTURE = new Set([2031, 2034, 2039, 2044])
+
+function tickLength(y: number, marked: boolean) {
+  if (marked) return 16
+  return y % 10 === 6 ? 10 : 5
+}
+
+function tickStroke(y: number, future: boolean) {
+  if (y === 2016) return 'var(--ember)'
+  return future ? 'var(--teal)' : 'var(--mute)'
+}
+
+function particleColor(px: number, rnd: () => number) {
+  if (px >= 550) return `rgba(108,195,213,${0.2 + rnd() * 0.4})`
+  return rnd() < 0.2 ? 'rgba(233,226,212,.7)' : 'rgba(232,83,42,.45)'
+}
 
 function AxisTicks() {
   const lines = []
   for (let y = 2006; y <= 2046; y++) {
     const x = 50 + (y - 2006) * 25
-    const pop = AXIS_POP.has(y)
     const fu = AXIS_FUTURE.has(y)
-    const l = pop || fu || y % 10 === 6 ? (pop || fu ? 16 : 10) : 5
+    const marked = AXIS_POP.has(y) || fu
+    const l = tickLength(y, marked)
     lines.push(
       <line
         key={y}
@@ -29,26 +44,28 @@ function AxisTicks() {
         x2={x}
         y1="392"
         y2={392 - l}
-        stroke={y === 2016 ? 'var(--ember)' : fu ? 'var(--teal)' : 'var(--mute)'}
+        stroke={tickStroke(y, fu)}
         strokeWidth={y === 2016 ? 2 : 1}
-        strokeOpacity={pop || fu ? 1 : 0.5}
+        strokeOpacity={marked ? 1 : 0.5}
       />,
     )
   }
   return <g>{lines}</g>
 }
 
-export default function Landing({ onEnter = '/src/navigation/preview.html#/' }) {
+type LandingProps = Readonly<{ onEnter?: string }>
+
+export default function Landing({ onEnter = '/src/navigation/preview.html#/' }: LandingProps) {
   const [selected, setSelected] = useState(1)
-  const canvasRef = useRef(null)
-  const fxRef = useRef(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const fxRef = useRef<HTMLDivElement>(null)
   const event = EVENTS[selected]
 
   useEffect(() => {
     const c = canvasRef.current
     if (!c) return
-    function paint() {
-      const r = c.parentNode.getBoundingClientRect()
+    const paint = () => {
+      const r = (c.parentNode as HTMLElement).getBoundingClientRect()
       const d = devicePixelRatio || 1
       c.width = r.width * d
       c.height = r.height * d
@@ -56,13 +73,14 @@ export default function Landing({ onEnter = '/src/navigation/preview.html#/' }) 
       if (!x) return
       const k = c.width / 1100
       let s = 7
-      const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647
+      const rnd = () => {
+        s = (s * 16807) % 2147483647
+        return s / 2147483647
+      }
       for (let i = 0; i < 2600; i++) {
         const px = 60 + rnd() * 980
         const py = 285 + Math.sin(px / 140) * 22 + (rnd() + rnd() + rnd() - 1.5) * 70 * (1 - Math.abs(px - 550) / 1300)
-        x.fillStyle = px < 550
-          ? (rnd() < 0.2 ? 'rgba(233,226,212,.7)' : 'rgba(232,83,42,.45)')
-          : `rgba(108,195,213,${0.2 + rnd() * 0.4})`
+        x.fillStyle = particleColor(px, rnd)
         const z = rnd() < 0.1 ? 2 : 1
         x.fillRect(px * k, py * k, z * d, z * d)
       }
@@ -94,20 +112,33 @@ export default function Landing({ onEnter = '/src/navigation/preview.html#/' }) 
     if (!matchMedia('(pointer:fine)').matches) return
     const fx = fxRef.current
     if (!fx) return
-    let mx = innerWidth / 2, my = innerHeight / 2, rx = mx, ry = my, run = false, raf = 0
-    function loop() {
+    let mx = innerWidth / 2
+    let my = innerHeight / 2
+    let rx = mx
+    let ry = my
+    let run = false
+    let raf = 0
+    const loop = () => {
       rx += (mx - rx) * 0.2
       ry += (my - ry) * 0.2
       fx.style.setProperty('--mx', rx + 'px')
       fx.style.setProperty('--my', ry + 'px')
       raf = requestAnimationFrame(loop)
     }
-    function onMove(e) {
-      mx = e.clientX; my = e.clientY
-      if (!run) { run = true; rx = mx; ry = my; fx.classList.add('on'); loop() }
+    const onMove = (e: PointerEvent) => {
+      mx = e.clientX
+      my = e.clientY
+      if (run) return
+      run = true
+      rx = mx
+      ry = my
+      fx.classList.add('on')
+      loop()
     }
-    function onLeave() { fx.classList.remove('on') }
-    function onEnterDoc() { if (run) fx.classList.add('on') }
+    const onLeave = () => fx.classList.remove('on')
+    const onEnterDoc = () => {
+      if (run) fx.classList.add('on')
+    }
     addEventListener('pointermove', onMove)
     document.addEventListener('mouseleave', onLeave)
     document.addEventListener('mouseenter', onEnterDoc)
