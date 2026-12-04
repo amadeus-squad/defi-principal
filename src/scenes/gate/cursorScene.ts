@@ -25,6 +25,8 @@ interface CursorScene {
   entrance?: { travel: number; travelMs: number }
   animate?(seconds: number, ndc: Vector2, camera: PerspectiveCamera): void
   onClick?(ndc: Vector2, camera: PerspectiveCamera): void
+  /** Runs before every render, even when reduced motion stops the animation loop. */
+  beforeRender?(camera: PerspectiveCamera): void
   resize?(camera: PerspectiveCamera): void
   dispose(): void
 }
@@ -50,7 +52,7 @@ export function mountCursorScene(
   let entryAt: number | undefined
 
   const renderer = new WebGLRenderer({ canvas, context, antialias: true })
-  const { scene, view, entrance, animate, onClick, dispose, resize: resizeScene } = createScene(requestDraw)
+  const { scene, view, entrance, animate, onClick, beforeRender, dispose, resize: resizeScene } = createScene(requestDraw)
   const camera = new PerspectiveCamera(view.desktopFov, 1, 0.1, view.far ?? 60)
   camera.rotation.order = 'YXZ'
   const target = new Vector2()
@@ -87,6 +89,7 @@ export function mountCursorScene(
       camera.position.set(offset.x, view.height + offset.y, distance)
       camera.lookAt(offset.x * 0.24, view.targetHeight + offset.y * 0.24, 0)
     }
+    beforeRender?.(camera)
     renderer.render(scene, camera)
     if (host.dataset.renderer !== 'webgl') host.dataset.renderer = 'webgl'
 
