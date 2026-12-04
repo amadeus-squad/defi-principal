@@ -17,10 +17,14 @@
     "catalogue:importer": "node scripts/catalogue.js importer"
   },
   "dependencies": {
+    "@upstash/redis": "^1.41.1",
     "iso-3166-1": "2.1.1",
+    "lucide-react": "^1.87.0",
+    "motion": "^14.14.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router-dom": "^7.18.7",
+    "recharts": "^3.11.3",
     "three": "^0.187.0",
     "zod": "4.6.7",
     "zustand": "^5.1.0"
