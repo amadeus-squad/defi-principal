@@ -11,7 +11,9 @@ import { playerBus } from '../src/cosette/playerBus'
 import { useFlight } from '../src/cosette/useFlight'
 import { MEMORY_SPOTS, progressOf, useMnemoStore } from '../src/cosette/useMnemoStore'
 import { useReducedMotion } from '../src/cosette/useReducedMotion'
-import { speak, speaking, stopVoice } from '../src/cosette/voice'
+import { speak, speaking, stopVoice, voiceBase } from '../src/cosette/voice'
+
+vi.hoisted(() => vi.stubEnv('VITE_COSETTE_VOICE', 'on'))
 
 vi.mock('../src/cosette/world', () => ({
   MEMORY_SPOTS: [[0, 1, 0], [10, 1, 0]],
@@ -163,6 +165,24 @@ describe('store', () => {
 })
 
 describe('voice', () => {
+  test('the environment switches the voice on and says where the clips are', () => {
+    expect(voiceBase({ BASE_URL: '/' })).toBeNull()
+    expect(voiceBase({ BASE_URL: '/', VITE_COSETTE_VOICE: 'off' })).toBeNull()
+    expect(voiceBase({ BASE_URL: '/app/', VITE_COSETTE_VOICE: 'on' })).toBe('/app/mnemo/voice/')
+    expect(voiceBase({ VITE_COSETTE_VOICE: 'on' })).toBe('/mnemo/voice/')
+    expect(voiceBase({ VITE_COSETTE_VOICE_URL: ' https://vps.example/voice ' })).toBe('https://vps.example/voice/')
+    expect(voiceBase({ VITE_COSETTE_VOICE_URL: 'https://vps.example/voice/' })).toBe('https://vps.example/voice/')
+  })
+
+  test('a clip that throws on play leaves her silent', () => {
+    const play = vi.spyOn(FakeAudio.prototype, 'play').mockImplementation(() => {
+      throw new Error('broken')
+    })
+    speak(['hello'])
+    expect(speaking()).toBe(false)
+    play.mockRestore()
+  })
+
   test('plays the clips of a line in a row, then stops', async () => {
     speak(['got.0', 'n.2'])
     expect(speaking()).toBe(true)

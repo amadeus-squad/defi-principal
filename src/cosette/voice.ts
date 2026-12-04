@@ -1,13 +1,25 @@
 /**
- * Cosette's voice: ElevenLabs « Jessica » (eleven_v3), clips made by context-mascot's scripts/build-voice-qwen.py --target game.
+ * Cosette's voice: pre-recorded clips of her Qwen3-TTS voice (context-mascot, scripts/build-voice-qwen.py --target game).
  * Plays a line's clips in a row (a line with numbers = fixed chunks + number clips), all preloaded.
  * Driven by the store: a new bubble speaks, a closed bubble or « Muette » stops it.
  * `speaking()` is true from the start of a line until its last clip ends (or fails): the 3D `talk` clip follows it.
+ *
+ * Switched on by the environment (.env, see .env.example):
+ *   VITE_COSETTE_VOICE=on          clips served with the site (public/mnemo/voice/)
+ *   VITE_COSETTE_VOICE_URL=https://…/voice/   clips served from elsewhere (also switches the voice on)
+ * Without either, or when a clip cannot load or play, Cosette stays silent: no error, the bubble still shows.
  */
 import { useEffect } from "react";
 import { setVoiceBusy, useMnemoStore } from "./useMnemoStore";
 
-const BASE = `${import.meta.env.BASE_URL}mnemo/voice/`;
+/** where the clips are, or null when the voice is off */
+export function voiceBase(env: Record<string, string | boolean | undefined> = import.meta.env): string | null {
+  const url = typeof env.VITE_COSETTE_VOICE_URL === "string" ? env.VITE_COSETTE_VOICE_URL.trim() : "";
+  if (url) return url.endsWith("/") ? url : `${url}/`;
+  return env.VITE_COSETTE_VOICE === "on" ? `${String(env.BASE_URL ?? "/")}mnemo/voice/` : null;
+}
+
+const BASE = voiceBase();
 
 /** recorded speed: a faster playbackRate can shift the pitch on some browsers */
 const RATE = 1;
@@ -31,7 +43,7 @@ export function stopVoice() {
 
 export function speak(ids: string[]) {
   stopVoice();
-  if (typeof Audio === "undefined" || ids.length === 0) return;
+  if (!BASE || typeof Audio === "undefined" || ids.length === 0) return;
   const audios = ids.map((id) => {
     const a = new Audio(`${BASE}${id}.ogg`);
     a.preload = "auto";
@@ -49,7 +61,13 @@ export function speak(ids: string[]) {
     if (!a) return end();
     a.onended = () => playAt(k + 1);
     a.onerror = end; // missing / undecodable clip: the text stays, the voice stops
-    a.play().catch((e: unknown) => {
+    let started: Promise<void>;
+    try {
+      started = a.play();
+    } catch {
+      return end();
+    }
+    started.catch((e: unknown) => {
       // autoplay refused (no key press / click yet): say it at the first interaction if it is still shown
       if (k === 0 && e instanceof DOMException && e.name === "NotAllowedError") waitForGesture(ids);
       end();

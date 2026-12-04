@@ -19,6 +19,17 @@ Ouvrir `/src/cosette/viewer.html`. Paramètres : `?clip=idle|talk|think|point|ce
 2. À chaque image, donner la position du joueur : `playerBus.update(position, up, "walk", delta)`.
 3. Remplir `world.ts` avec les lieux du nouveau monde : souvenirs à retrouver, lieux commentés, cachette.
 
+## La voix
+
+Les répliques sont des fichiers audio générés à l'avance avec la voix Qwen3-TTS de Cosette
+(dépôt `context-mascot`, `scripts/build-voice-qwen.py --target game`). Aucun modèle ne tourne sur le site.
+La voix s'active par l'environnement (voir `.env.example`) :
+
+- `VITE_COSETTE_VOICE=on` : fichiers servis avec le site (`public/mnemo/voice/`) ;
+- `VITE_COSETTE_VOICE_URL=https://…/` : fichiers servis ailleurs (par exemple le VPS de l'équipe).
+
+Sans réglage, ou si un fichier ne se charge pas, Cosette reste muette, sans erreur : ses bulles s'affichent toujours.
+
 ## Fichiers
 
 | Fichier | Rôle |
@@ -29,5 +40,5 @@ Ouvrir `/src/cosette/viewer.html`. Paramètres : `?clip=idle|talk|think|point|ce
 | `lines.ts`, `lines.fr.json`, `voice-parts.json`, `voice.ts` | répliques, émotions, voix |
 | `useMnemoStore.ts`, `playerBus.ts`, `places.ts`, `world.ts` | état, position du joueur, lieux du monde |
 | `public/mnemo/mnemo.glb` | Cosette 3D (Blender, Draco) ; sources dans `cosette3d/` |
-| `public/mnemo/voice/` | voix (ElevenLabs, voix « Jessica », modèle `eleven_v3`) |
+| `public/mnemo/voice/` | voix de Cosette (Qwen3-TTS, générée à l'avance, une émotion par réplique) |
 | `public/draco/` | décodeur Draco local (copié de `three/examples`) |
