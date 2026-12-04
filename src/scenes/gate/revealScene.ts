@@ -163,11 +163,16 @@ export function mountScene(
       new MeshBasicMaterial({ color: 0xdce7f0, fog: true }),
     )
     orb.position.set(0, orbBaseY, -13)
+    const orbHit = new Mesh(
+      new SphereGeometry(1.1, 16, 12),
+      new MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
+    )
+    orbHit.position.copy(orb.position)
 
     const scene = new Scene()
     scene.background = new Color(fogColor)
     scene.fog = new FogExp2(fogColor, 0.026)
-    scene.add(ground, orb)
+    scene.add(ground, orb, orbHit)
 
     const raycaster = new Raycaster()
     const pointer = new Vector2(9, 9)
@@ -228,13 +233,15 @@ export function mountScene(
       orb.material.color.set(0x7fdcff)
       orb.scale.setScalar(1)
       orb.position.set(0, orbBaseY, -13)
-      scene.add(orb)
+      orbHit.position.copy(orb.position)
+      scene.add(orb, orbHit)
     }
     window.addEventListener('museum:discovery-finale', onFinale)
 
     function spawnCards(seconds: number) {
       revealed = true
       scene.remove(orb)
+      scene.remove(orbHit)
       host.style.cursor = ''
       yearsShown = 0
       nextYearAt = 0
@@ -313,11 +320,12 @@ export function mountScene(
           const shake = blueOrb ? Math.sin(seconds * 18) * 0.03 : 0
           const shakeX = blueOrb ? Math.cos(seconds * 23) * 0.025 : 0
           orb.position.set(shakeX, baseY + Math.sin(seconds * 1.4) * 0.35 + shake, -13)
+          orbHit.position.copy(orb.position)
           const pulse = 1.15 + Math.sin(seconds * (blueOrb ? 1.8 : 1.1)) * 0.15
           orb.scale.setScalar(pulse)
 
           raycaster.setFromCamera(pointer, camera)
-          const hit = raycaster.intersectObject(orb)
+          const hit = raycaster.intersectObject(orbHit)
           host.style.cursor = hit.length > 0 ? 'pointer' : ''
           return
         }
@@ -384,11 +392,11 @@ export function mountScene(
         camRef = camera
         raycaster.setFromCamera(ndc, camera)
         if (!revealed) {
-          if (raycaster.intersectObject(orb).length > 0) spawnCards(performance.now() / 1000)
+          if (raycaster.intersectObject(orbHit).length > 0) spawnCards(performance.now() / 1000)
           return
         }
         if (blueOrb) {
-          if (raycaster.intersectObject(orb).length > 0) window.dispatchEvent(new Event('museum:discovery-go-maps'))
+          if (raycaster.intersectObject(orbHit).length > 0) window.dispatchEvent(new Event('museum:discovery-go-maps'))
           return
         }
         if (paused || finaleStarted) return
@@ -410,6 +418,8 @@ export function mountScene(
         texture.dispose()
         orb.geometry.dispose()
         orb.material.dispose()
+        orbHit.geometry.dispose()
+        orbHit.material.dispose()
         for (const c of cards) {
           c.mesh.geometry.dispose()
           c.mesh.material.map?.dispose()
