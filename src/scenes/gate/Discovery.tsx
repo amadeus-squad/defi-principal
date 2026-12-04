@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
 import type { MuseumScreens } from '../../app/screens'
 import { NavigationHeading } from '../../navigation/NavigationHeading'
@@ -15,6 +15,7 @@ export function Discovery({
   onRevealFuture,
 }: ComponentProps<MuseumScreens['Discovery']>) {
   const [selected, setSelected] = useState<DiscoveryCard | null>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
   const close = useCallback(() => {
     setSelected(null)
     window.dispatchEvent(new Event('museum:discovery-resume'))
@@ -26,11 +27,22 @@ export function Discovery({
 
   useEffect(() => {
     if (!selected) return
+    // Move focus into the dialog and hand it back to where it was on close.
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    closeButton.current?.focus()
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') close()
+      // The close button is the dialog's only control: keep Tab from leaving it.
+      if (event.key === 'Tab') {
+        event.preventDefault()
+        closeButton.current?.focus()
+      }
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      previous?.focus()
+    }
   }, [selected, close])
 
   return (
@@ -60,19 +72,29 @@ export function Discovery({
       </div>
 
       {selected && (
-        <div className="museum-discovery__popup" onClick={(event) => event.target === event.currentTarget && close()} role="dialog" aria-modal="true" aria-label={selected.title}>
-          <article className={`museum-discovery__card${selected.future ? '' : ' museum-discovery__card--hist'}`}>
+        // The backdrop only offers a pointer shortcut; Escape and the close button cover the keyboard.
+        <div
+          className="museum-discovery__popup"
+          role="presentation"
+          onClick={(event) => event.target === event.currentTarget && close()}
+        >
+          <article
+            className={selected.future ? 'museum-discovery__card' : 'museum-discovery__card museum-discovery__card--hist'}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="museum-discovery-card-title"
+          >
             <div className="museum-discovery__card-tag">
               {selected.future ? 'Scénario prospectif (non vérifié)' : 'Historique'} · {selected.year}
             </div>
             <div className="museum-discovery__card-countries">Pays : {selected.countries} | Domaine : {selected.domain}</div>
-            <h2>{selected.title}</h2>
-            <img src={selected.image} alt="" />
+            <h2 id="museum-discovery-card-title">{selected.title}</h2>
+            <img src={selected.image} alt={`Illustration : ${selected.title}`} />
             <h3>Résumé</h3>
             <p>{selected.brief}</p>
             <h3>Impact humain projeté</h3>
             <p>{selected.impact}</p>
-            <button type="button" className="museum-discovery__card-close" onClick={close}>Fermer ✕</button>
+            <button ref={closeButton} type="button" className="museum-discovery__card-close" onClick={close}>Fermer ✕</button>
           </article>
         </div>
       )}
