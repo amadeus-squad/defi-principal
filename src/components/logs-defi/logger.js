@@ -8,7 +8,10 @@ const DEMO_FAILURES = {
 };
 
 export function normalizeApiBase(apiBase) {
-  return String(apiBase || "/api").replace(/\/+$/, "");
+  const base = String(apiBase || "/api");
+  let end = base.length;
+  while (base[end - 1] === "/") end -= 1;
+  return base.slice(0, end);
 }
 
 export function recordDemoFailure(kind, apiBase, status) {
