@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { HashRouter, Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { sampleAchievements } from '../app/fixtures'
 import { isFilterKind, mapPath, paths, roomPath } from '../app/paths'
 import { Gate } from '../scenes/gate/Gate'
 import { Discovery } from '../scenes/gate/Discovery'
 import { ArchiveMap } from '../scenes/map/ArchiveMap'
+import { Room } from '../scenes/room/Room'
 import { navigationGroups } from './groups'
-import { NavigationHeading } from './NavigationHeading'
 
 function PreviewDiscovery() {
   const navigate = useNavigate()
@@ -43,20 +43,21 @@ function PreviewMap() {
 
 function PreviewRoom() {
   const { filtre, valeur } = useParams()
-  if (!isFilterKind(filtre)) return <Navigate to={mapPath('annee')} replace />
+  const navigate = useNavigate()
+  if (!isFilterKind(filtre) || !valeur) return <Navigate to={mapPath('annee')} replace />
+  const filter = { kind: filtre, value: valeur }
   const group = navigationGroups(filtre, sampleAchievements)
     .find(({ value, total }) => value === valeur && total > 0)
-
   if (!group) return <Navigate to={mapPath(filtre)} replace />
 
   return (
-    <main className="museum-nav">
-      <div className="museum-nav__frame">
-        <NavigationHeading title={group.label} />
-        <p>Salle de démonstration du lot Navigation.</p>
-        <Link to={mapPath(filtre)}>Retour à la carte</Link>
-      </div>
-    </main>
+    <Room
+      filter={filter}
+      achievements={sampleAchievements}
+      mode="full"
+      onSelect={() => {}}
+      onBack={() => navigate(mapPath(filtre))}
+    />
   )
 }
 
