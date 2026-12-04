@@ -1,309 +1,551 @@
-import * as THREE from 'three'
+import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  CanvasTexture,
+  Color,
+  Group,
+  Line,
+  LineBasicMaterial,
+  LineDashedMaterial,
+  Mesh,
+  MeshBasicMaterial,
+  Points,
+  PointsMaterial,
+  QuadraticBezierCurve3,
+  Scene,
+  SphereGeometry,
+  Sprite,
+  SpriteMaterial,
+  Vector3,
+} from 'three'
+import type { Material, Object3D, PerspectiveCamera, Texture, Vector2 } from 'three'
+import { categories } from '../../app/contracts'
+import type { FilterKind } from '../../app/contracts'
+import type { NavigationGroup } from '../../navigation/groups'
+import { mountCursorScene } from '../gate/cursorScene'
+import countryPositions from './country-positions.json'
 
-type Mode = 'time' | 'world' | 'dom'
-
-interface Options {
-  mode: Mode
-  onEnter: (id: string | number) => void
+export interface MapExhibit {
+  id: string
+  title: string
+  year: number
+  countries: readonly string[]
+  category: string
+  prospective: boolean
 }
 
-export function mountFuturisticMap(host: HTMLDivElement, options: Options) {
-  const T = THREE
-  const $ = <E extends Element = Element>(s: string) => host.querySelector<E>(s)!
-  const p2 = (n: number) => String(n).padStart(2, '0')
-  const NOW = 2026
+export interface MapSceneOptions {
+  kind: FilterKind
+  /** The groups of the current view in display order; empty groups are drawn but cannot be picked. */
+  groups: readonly NavigationGroup[]
+  exhibits: readonly MapExhibit[]
+  onPick(value: string): void
+}
 
-  const EDATA: [number, string, number, string][] = [[2008,'CA',1,'Ice-Core Climate Vault'],[2012,'FR',0,'CRISPR-Cas9 Gene Editing'],[2016,'FR',5,'Modular Solar Water Still'],[2016,'KE',6,'Mobile Money Schooling'],[2018,'FR',0,'Audio-Braille Reader'],[2020,'FR',0,'mRNA Therapeutics'],[2021,'KE',1,'Pay-As-You-Go Solar'],[2022,'JP',7,'Soft Exosuit Actuators'],[2025,'BR',5,'Canopy Sensor Network'],[2031,'INT',6,'Open Curriculum Mesh'],[2034,'JP',4,'Maglev Freight Loop'],[2036,'CL',2,'Atacama Orbital Relay'],[2038,'FR',5,'Mycelium Acoustic Domes'],[2039,'FR',0,'Cellular Regeneration'],[2041,'IS',1,'Geothermal Carbon Vaults'],[2044,'INT',3,'Planetary Commons Network']]
-  const C: Record<string, [string, string, number, number]> = {CA:['Canada','Canada — Cold Frontiers',56,-106],FR:['France','France — From Concours Lépine to Bio-Architecture',46,2],KE:['Kenya','Kenya — Power Without a Grid',0,38],JP:['Japan','Japan — Machines That Move With Us',36,138],BR:['Brazil','Brazil — Reading the Canopy',-10,-52],CL:['Chile','Chile — Building Toward the Sky',-33,-71],IS:['Iceland','Iceland — Heat From Below',65,-18],INT:['International','International — Shared Infrastructure',-62,100]}
-  const ORDER = ['CA','FR','KE','JP','BR','CL','IS','INT']
-  const D: [string, string, string][] = [['HEALTH','HEALTH','Health — Healing, Access & Cellular Renewal'],['ENERGY','ENERGY & CLIMATE','Energy & Climate — Power at the Source'],['SPACE','SPACE','Space — Reaching Past the Atmosphere'],['DIGITAL & AI','DIGITAL & AI','Digital & AI — Minds Without Borders'],['TRANSPORT','TRANSPORT','Transport — Moving Without Friction'],['ENVIRONMENT','ENVIRONMENT & FOOD','Environment & Food — Feeding a Warm Planet'],['SOCIETY','SOCIETY & EDUCATION','Society & Education — Knowledge for Everyone'],['MATERIALS','MATERIALS & ROBOTICS','Materials & Robotics — Matter That Adapts']]
-  const YEARS = [...new Set(EDATA.map(e => e[0]))].sort((a,b)=>a-b)
-  const isPro = (y: number) => y > NOW
-  const firstYear = (cc: string) => Math.min(...EDATA.filter(e => e[1]===cc).map(e => e[0]))
-  const DCOL = ['#ff5a2c','#ffb02c','#9d8cff','#6fb7d6','#8fd6a2','#d6e66f','#ff8fa3','#cfc7ba']
+export interface MountedMap {
+  select(value: string): void
+  dispose(): void
+}
 
-  const cv = $<HTMLCanvasElement>('.fmap__canvas')
-  const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true })
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-  const scene = new T.Scene()
-  const cam = new T.PerspectiveCamera(40, 1, .1, 100)
-  const gs = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.2832 * Math.random())
-  const ctex = (f: (x: CanvasRenderingContext2D) => void) => { const c = document.createElement('canvas'); c.width = c.height = 64; f(c.getContext('2d')!); return new T.CanvasTexture(c) }
-  const arcp = (x: CanvasRenderingContext2D, r: number, w: number) => { x.lineWidth = w; x.beginPath(); x.arc(32,32,r,0,7); x.stroke() }
-  const dotT = ctex(x => { x.fillStyle='#fff'; x.beginPath(); x.arc(32,32,28,0,7); x.fill() })
-  const ringT = ctex(x => { x.strokeStyle='#fff'; arcp(x,23,7) })
-  const haloT = ctex(x => { x.fillStyle='#fff'; x.beginPath(); x.arc(32,32,9,0,7); x.fill(); x.strokeStyle='#fff'; arcp(x,27,3) })
-  const spr = (t: THREE.Texture, col: number, s: number) => { const m = new T.Sprite(new T.SpriteMaterial({ map:t, color:col, transparent:true, depthWrite:false })); m.scale.set(s,s,1); return m }
-  function pts(P: number[], col: number, size: number, op: number) {
-    const g = new T.BufferGeometry(), c = new Float32Array(P.length), k = new T.Color(col)
-    for (let i=0;i<P.length;i+=3){ const b=.3+Math.random()*.7; c[i]=k.r*b; c[i+1]=k.g*b; c[i+2]=k.b*b }
-    g.setAttribute('position', new T.BufferAttribute(new Float32Array(P),3))
-    g.setAttribute('color', new T.BufferAttribute(c,3))
-    return new T.Points(g, new T.PointsMaterial({ size, map:dotT, vertexColors:true, transparent:true, opacity:op, depthWrite:false, blending:T.AdditiveBlending, alphaTest:.01 }))
-  }
-  function ln(P: THREE.Vector3[], col: number, dash: boolean, op: number) {
-    const g = new T.BufferGeometry().setFromPoints(P)
-    const m = dash ? new T.LineDashedMaterial({ color:col, dashSize:.07, gapSize:.06, transparent:true, opacity:op }) : new T.LineBasicMaterial({ color:col, transparent:true, opacity:op })
-    const l = new T.Line(g,m); if (dash) l.computeLineDistances(); return l
-  }
-  const ll2v = (lat: number, lon: number, r: number) => { lat*=Math.PI/180; lon*=Math.PI/180; return new T.Vector3(r*Math.cos(lat)*Math.sin(lon), r*Math.sin(lat), r*Math.cos(lat)*Math.cos(lon)) }
+const PRESENT = 2026
+const RADIUS = 1.7
+const YEAR_SPACING = 0.21
+const ORANGE = 0xff5a2c
+const TEAL = 0x6fb7d6
+const PAPER = 0xe9e4dc
+const WHEEL_PAUSE_MS = 260
+const DRAG_THRESHOLD = 5
+const DRAG_SPEED = 0.006
+const MAX_TILT = 1.2
+const EASE = 0.08
+const positions: Partial<Record<string, number[]>> = countryPositions
 
-  type Lab = { e: HTMLDivElement; v: THREE.Vector3; g: THREE.Group; m: Mode; cond: () => boolean; dx: number; dy: number }
-  const labs: Lab[] = []
-  function lab(txt: string, cls: string, v: THREE.Vector3, g: THREE.Group, m: Mode, cond?: () => boolean, dx = 10, dy = -6) {
-    const e = document.createElement('div'); e.className = 'fmap__lb ' + cls; e.textContent = txt; $<HTMLDivElement>('.fmap__labels').appendChild(e)
-    const o: Lab = { e, v, g, m, cond: cond || (() => true), dx, dy }; labs.push(o); return o
-  }
+/** How close (in screen pixels) a click must land to pick a node. */
+const PICK_RADIUS: Record<FilterKind, number> = { pays: 30, annee: 28, categorie: 60 }
 
-  const R = 1.7
-  const gW = new T.Group(); scene.add(gW)
-  gW.add(new T.Mesh(new T.SphereGeometry(R,28,18), new T.MeshBasicMaterial({ color: 0x6a5a4a, wireframe: true, transparent: true, opacity: .07 })))
-  {
-    const P: number[] = []
-    for (let i=0;i<2400;i++){ const v = new T.Vector3(gs(),gs(),gs()).normalize().multiplyScalar(R*(.25+.75*Math.cbrt(Math.random()))); P.push(v.x,v.y,v.z) }
-    ORDER.forEach(cc => { const c = ll2v(C[cc][2], C[cc][3], R); for (let i=0;i<70;i++){ const v = c.clone().add(new T.Vector3(gs(),gs(),gs()).multiplyScalar(.2)).normalize().multiplyScalar(R*(.9+Math.random()*.1)); P.push(v.x,v.y,v.z) } })
-    gW.add(pts(P, 0xe9e4dc, .028, .9))
-  }
-  ;[[3.0,1.15,.35,1.0],[2.5,2.1,-.3,.4]].forEach(([a,b,rz,rx]) => {
-    const P: THREE.Vector3[] = []
-    for (let i=0;i<=120;i++){ const t = i/120*6.2832; P.push(new T.Vector3(a*Math.cos(t), b*Math.sin(t), 0)) }
-    const l = ln(P, 0x6fb7d6, true, .35); l.rotation.set(rx as number, 0, rz as number); gW.add(l)
-  })
-  const mk: Record<string, { v: THREE.Vector3; s: THREE.Sprite }> = {}
-  ORDER.forEach(cc => {
-    const pro = isPro(firstYear(cc)), v = ll2v(C[cc][2], C[cc][3], R), s = spr(pro ? ringT : dotT, pro ? 0x6fb7d6 : 0xe9e4dc, pro ? .15 : .11)
-    s.position.copy(v); gW.add(s); mk[cc] = { v, s }
-    const n = EDATA.filter(e => e[1]===cc).length
-    lab(cc==='INT' ? `INTERNATIONAL · ${p2(n)} GLOBAL EXHIBITS` : `${C[cc][0].toUpperCase()} (${cc}${pro?' · '+firstYear(cc):''})`, pro ? 'pro' : '', v, gW, 'world')
-  })
-  for (let i=0;i<ORDER.length-1;i++) {
-    const a = ORDER[i], b = ORDER[i+1], pro = isPro(firstYear(b)), P: THREE.Vector3[] = [], A = mk[a].v.clone().normalize(), B = mk[b].v.clone().normalize()
-    for (let k=0;k<=40;k++){ const t=k/40; P.push(A.clone().lerp(B,t).normalize().multiplyScalar(R*(1+.16*Math.sin(Math.PI*t)))) }
-    gW.add(ln(P, pro?0x6fb7d6:0xff5a2c, pro, pro?.45:.5))
-  }
-  const haloW = spr(haloT, 0xff5a2c, .42); gW.add(haloW)
+/** Camera distance and content offset that keep each view framed beside the panel. */
+const FRAMING: Record<FilterKind, (aspect: number, wide: boolean) => { distance: number; x: number; y: number }> = {
+  pays: (aspect, wide) => ({ distance: Math.max(6.5, 2.7 / (0.364 * aspect)), x: wide ? -0.9 : 0, y: wide ? 0 : 0.8 }),
+  annee: (aspect, wide) => ({ distance: Math.max(6.5, 4.7 / (0.364 * aspect)), x: 0, y: wide ? -0.55 : 0.4 }),
+  categorie: (aspect, wide) => ({ distance: Math.max(9.8, (wide ? 6.4 : 5.2) / (0.364 * aspect)), x: wide ? -0.9 : 0, y: wide ? 0 : 0.9 }),
+}
 
-  const gT = new T.Group(); scene.add(gT); const SC = .21, xOf = (y: number) => (y-NOW)*SC, yOf = (x: number) => .35*Math.sin(x*.85+1)-.05
-  {
-    const a: number[] = [], b: number[] = []
-    for (let i=0;i<3600;i++){ const x=(Math.random()*2-1)*4.9, y=yOf(x)+gs()*.26*(1-Math.abs(x)/9), z=gs()*.8; (x<0?a:b).push(x,y,z) }
-    gT.add(pts(a,0xff8a5c,.03,.85), pts(b,0x6fb7d6,.03,.8))
-  }
-  {
-    const h: THREE.Vector3[] = [], p: THREE.Vector3[] = []
-    for (let x=xOf(2008); x<=xOf(2044)+.001; x+=.05) (x<=0?h:p).push(new T.Vector3(x,yOf(x),0))
-    if (p.length>0) p.unshift(new T.Vector3(0,yOf(0),0))
-    gT.add(ln(h,0xff5a2c,false,.9), ln(p,0x6fb7d6,true,.7))
-    gT.add(ln([new T.Vector3(0,-2.6,0), new T.Vector3(0,3.4,0)], 0xe9e4dc, false, .35))
-  }
-  const tn: Record<number, { v: THREE.Vector3; s: THREE.Sprite }> = {}
-  YEARS.forEach(y => { const pro = isPro(y), x = xOf(y), v = new T.Vector3(x, yOf(x), 0), s = spr(pro?ringT:dotT, pro?0x6fb7d6:0xe9e4dc, pro?.17:.14); s.position.copy(v); gT.add(s); tn[y]={v,s}; lab(String(y), pro?'pro':'dim', v, gT, 'time', undefined, -10, 12) })
-  const pn = spr(dotT, 0xffffff, .09); pn.position.set(0, yOf(0), 0); gT.add(pn)
-  lab('2026 · PRÉSENT', 'dim', new T.Vector3(0,3.4,0), gT, 'time', undefined, -34, -18)
-  const haloT2 = spr(haloT, 0xff5a2c, .5); gT.add(haloT2)
+/** Links drawn between the theme constellations, by index in `categories`. */
+const THEME_LINKS = [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 1], [0, 3], [0, 7]] as const
 
-  const gD = new T.Group(); scene.add(gD)
-  const dc: THREE.Vector3[] = [], dn: { v: THREE.Vector3; s: THREE.Sprite; e: [number,string,number,string] }[][] = [], dcl: THREE.Points[] = [], dlines: { l: THREE.Line; i: number }[] = []
-  D.forEach((d, i) => {
-    const a = (i-1)/7*6.2832+.35, c = i ? new T.Vector3(Math.cos(a)*4.3, Math.sin(a)*2.5, gs()*.7) : new T.Vector3(-.2,0,0); dc.push(c)
-    const sg = i ? .36 : .58, n = i ? 1000 : 1900, P: number[] = []
-    for (let k=0;k<n;k++){ const s = k%3?sg*.55:sg; P.push(c.x+gs()*s, c.y+gs()*s*.9, c.z+gs()*s*.8) }
-    const cl = pts(P, i?0xcfc7ba:0xffb89a, .036, .55); gD.add(cl); dcl.push(cl)
-    lab(`${p2(i+1)} · ${d[1]}`, 'dim', c.clone().add(new T.Vector3(i?-.7:-.3, i?.9:.1, 0)), gD, 'dom', undefined, 0, 0)
-    dn[i] = []
-    EDATA.filter(e => e[2]===i).forEach(e => {
-      const v = c.clone().add(new T.Vector3(gs()*sg*.9, gs()*sg*.7, gs()*.3))
-      const pro = isPro(e[0]), s = spr(pro?ringT:dotT, pro?0x6fb7d6:0xe9e4dc, pro?.15:.12); s.position.copy(v); gD.add(s)
-      const l = ln([c,v], pro?0x6fb7d6:0xff5a2c, pro, .7); gD.add(l); dlines.push({ l, i })
-      lab(`${e[0]} · ${e[3]}`, pro?'pro':'', v, gD, 'dom', () => sel.dom===i, 8, -4)
-      dn[i].push({ v, s, e })
-    })
-  })
-  const links: { l: THREE.Line; a: number; b: number }[] = []
-  { const pairs = [[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,1],[0,3],[0,7]]
-    pairs.forEach(([a,b]) => {
-      const A = dc[a], B = dc[b], m = A.clone().add(B).multiplyScalar(.5)
-      const ctl = (a&&b) ? m.clone().add(m.clone().setZ(0).normalize().multiplyScalar(.55)) : m.clone().add(new T.Vector3(-(B.y-A.y), B.x-A.x, 0).normalize().multiplyScalar(.7))
-      const curve = new T.QuadraticBezierCurve3(A,ctl,B)
-      const P = curve.getPoints(48).slice(6,-6)
-      const l = ln(P, 0x6fb7d6, true, .22); gD.add(l); links.push({ l, a, b })
-    })
-  }
-  const haloD = spr(haloT, 0xff5a2c, .55); gD.add(haloD)
+type Random = () => number
 
-
-  let mode: Mode = options.mode
-  const sel = { world: 'FR', time: 2016, dom: 0 }
-  let mx = 0, my = 0, px = 0, py = 0, camZ = 7, rx = 0, ry = 0, rv = 0
-  let tgt: { ry: number; rx: number } | null = null
-  let drag: { x: number; y: number; sx: number; sy: number; moved: boolean } | null = null
-  let raf = 0
-  const disposers: (() => void)[] = []
-
-  const nodeV = () => mode === 'world' ? mk[sel.world].v : mode === 'time' ? tn[sel.time].v : dc[sel.dom]
-  const grp = () => mode === 'world' ? gW : mode === 'time' ? gT : gD
-
-  function info() {
-    let ex: [number,string,number,string][], label: string, title: string, enter: string
-    if (mode === 'world') { const id = sel.world; ex = EDATA.filter(e => e[1]===id); label = `${C[id][0].toUpperCase()} (${id})`; title = C[id][1]; enter = `ENTRER DANS LA SALLE ${C[id][0].toUpperCase()}` }
-    else if (mode === 'time') { const y = sel.time; ex = EDATA.filter(e => e[0]===y); label = `${y} · ${isPro(y)?'PROSPECTIF':'HISTORIQUE'}`; title = ex.slice(0,2).map(e => e[3]).join(' & '); enter = `ENTRER DANS LA SALLE ${y}` }
-    else { const i = sel.dom; ex = EDATA.filter(e => e[2]===i); label = `${p2(i+1)} · ${D[i][1]}`; title = D[i][2]; enter = `ENTRER DANS LA SALLE ${D[i][0]}` }
-    return { ex, label, title, enter }
-  }
-
-  function panel() {
-    const { ex, label, title, enter } = info()
-    const h = ex.filter(e => !isPro(e[0])).length, p = ex.length - h
-    const parts = [h && `${p2(h)} HISTORIQUE`, p && `${p2(p)} PROSPECTIF`].filter(Boolean).join(' · ')
-    ;($<HTMLElement>('.fmap__tag')).textContent = `● ${label}  ·  ${p2(ex.length)} EXPOSITIONS (${parts})`
-    ;($<HTMLElement>('.fmap__ttl')).textContent = title
-    ;($<HTMLElement>('.fmap__lst')).innerHTML = ex.map(e => `<li class="${isPro(e[0])?'p':''}">${isPro(e[0])?'○':'●'} ${e[3]} (${e[0]})</li>`).join('')
-    const col = DCOL[ex[0][2]]; ($<HTMLElement>('.fmap__thumb')).style.background = `radial-gradient(circle at 35% 60%,${col}99,transparent 55%),radial-gradient(circle,#ffffff44 1px,transparent 1.5px) 0 0/6px 6px,#120f0d`
-    ;($<HTMLElement>('.fmap__enter')).textContent = enter + ' ↗'
-    const P = $<HTMLElement>('.fmap__panel')
-    P.classList.toggle('left', mode === 'time')
-    P.classList.remove('in'); void P.offsetWidth; P.classList.add('in')
-  }
-
-  function apply(focus: boolean) {
-    haloW.visible = mode === 'world'; haloT2.visible = mode === 'time'; haloD.visible = mode === 'dom'
-    haloW.position.copy(mk[sel.world].v); haloT2.position.copy(tn[sel.time].v); haloD.position.copy(dc[sel.dom])
-    dcl.forEach((c, i) => (c.material as THREE.PointsMaterial).opacity = i === sel.dom ? 1 : .6)
-    dlines.forEach(o => { o.l.visible = o.i === sel.dom })
-    links.forEach(o => { const hot = o.a === sel.dom || o.b === sel.dom; (o.l.material as THREE.LineDashedMaterial).opacity = hot ? .85 : .22; (o.l.material as THREE.LineDashedMaterial).color.set(hot ? 0xff5a2c : 0x6fb7d6) })
-    if (mode === 'world' && focus) { const c = C[sel.world]; tgt = { ry: -c[3]*Math.PI/180, rx: c[2]*Math.PI/180*.75 } }
-    host.querySelectorAll<HTMLElement>('[data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === (mode === 'world' ? sel.world : String(mode === 'time' ? sel.time : sel.dom)) && b.dataset.k === mode))
-    host.querySelectorAll<HTMLElement>('.fmap__tk.pop').forEach(t => t.classList.toggle('on', +t.dataset.y! === sel.time))
-    panel()
-  }
-
-  function select(id: string | number, focus = true) { (sel as any)[mode === 'dom' ? 'dom' : mode] = id; apply(focus) }
-  function step(d: number) {
-    if (mode === 'world') select(ORDER[(ORDER.indexOf(sel.world) + d + 8) % 8])
-    else if (mode === 'time') select(YEARS[(YEARS.indexOf(sel.time) + d + YEARS.length) % YEARS.length])
-    else select((sel.dom + d + 8) % 8)
-  }
-  function setMode(m: Mode) {
-    mode = m
-    gW.visible = m === 'world'; gT.visible = m === 'time'; gD.visible = m === 'dom'
-    $<HTMLElement>('.fmap__nw').classList.toggle('on', m === 'world')
-    $<HTMLElement>('.fmap__nt').classList.toggle('on', m === 'time')
-    $<HTMLElement>('.fmap__nd').classList.toggle('on', m === 'dom')
-    cv.classList.toggle('grab', m === 'world')
-    resize(); apply(true)
-  }
-
-  ;($<HTMLElement>('.fmap__bar')).innerHTML = EDATA.map(e => `<i class="${isPro(e[0])?'':'on'}"></i>`).join('')
-  ;($<HTMLElement>('.fmap__nw')).innerHTML = ORDER.map(cc => `<button type="button" class="fmap__it ${isPro(firstYear(cc))?'p':''}" data-k="world" data-id="${cc}">${isPro(firstYear(cc))?'○':'●'} ${C[cc][0].toUpperCase()}</button>`).join('')
-  ;($<HTMLElement>('.fmap__nd')).innerHTML = D.map((d,i) => `<button type="button" class="fmap__it" data-k="dom" data-id="${i}">${p2(i+1)} ${d[0]}</button>`).join('')
-  { let h = ''; for (let y=2006;y<=2046;y++) h += `<i class="fmap__tk ${YEARS.includes(y)?'pop':''} ${isPro(y)?'pro':''} ${y===NOW?'now':''}" data-y="${y}"></i>`; ($<HTMLElement>('.fmap__ruler')).innerHTML = h }
-
-  host.querySelectorAll<HTMLElement>('[data-id]').forEach(b => { const fn = () => select(b.dataset.k === 'world' ? b.dataset.id! : +b.dataset.id!); b.addEventListener('click', fn); disposers.push(() => b.removeEventListener('click', fn)) })
-  host.querySelectorAll<HTMLElement>('.fmap__tk.pop').forEach(t => { const fn = () => select(+t.dataset.y!); t.addEventListener('click', fn); disposers.push(() => t.removeEventListener('click', fn)) })
-
-  const onEnterClick = () => {
-    const id = mode === 'world' ? sel.world : mode === 'time' ? sel.time : sel.dom
-    options.onEnter(id)
-  }
-  $<HTMLElement>('.fmap__enter').addEventListener('click', onEnterClick); disposers.push(() => $<HTMLElement>('.fmap__enter').removeEventListener('click', onEnterClick))
-
-  const onKey = (e: KeyboardEvent) => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1) }
-  window.addEventListener('keydown', onKey); disposers.push(() => window.removeEventListener('keydown', onKey))
-
-  let wl = 0
-  const onWheel = (e: WheelEvent) => { if (mode !== 'time' || Date.now() - wl < 260) return; wl = Date.now(); step(e.deltaY > 0 ? 1 : -1) }
-  window.addEventListener('wheel', onWheel, { passive: true }); disposers.push(() => window.removeEventListener('wheel', onWheel))
-
-  const onPointerMove = (e: PointerEvent) => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1 }
-  window.addEventListener('pointermove', onPointerMove); disposers.push(() => window.removeEventListener('pointermove', onPointerMove))
-
-  const onDown = (e: PointerEvent) => { drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false }; cv.setPointerCapture(e.pointerId) }
-  const onDragMove = (e: PointerEvent) => {
-    if (!drag) return
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY
-    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) drag.moved = true
-    if (mode === 'world' && drag.moved) { tgt = null; ry += dx * .006; rx = Math.max(-1.2, Math.min(1.2, rx + dy * .006)); rv = dx * .006 }
-  }
-  const V = new T.Vector3()
-  const scr = (v: THREE.Vector3, g: THREE.Group) => { V.copy(v); g.localToWorld(V); const w = V.clone(); V.project(cam); return { x: (V.x+1)/2*innerWidth, y: (1-V.y)/2*innerHeight, w } }
-  const facing = (w: THREE.Vector3, g: THREE.Group) => { const n = w.clone().sub(g.position).normalize(); return n.dot(cam.position.clone().sub(w).normalize()) }
-  function pick(x: number, y: number) {
-    let cands: { id: string | number; v: THREE.Vector3; g: THREE.Group; th: number }[] = []
-    if (mode === 'world') ORDER.forEach(id => cands.push({ id, v: mk[id].v, g: gW, th: 30 }))
-    else if (mode === 'time') YEARS.forEach(id => cands.push({ id, v: tn[id].v, g: gT, th: 28 }))
-    else { dc.forEach((v,id) => cands.push({ id, v, g: gD, th: 85 })); dn.forEach((a) => a.forEach(n => cands.push({ id: sel.dom, v: n.v, g: gD, th: 22 }))) }
-    let best: typeof cands[number] | null = null, bs = 1
-    cands.forEach(o => { const s = scr(o.v, o.g); if (mode === 'world' && facing(s.w, o.g) < -.05) return; const r = Math.hypot(s.x-x, s.y-y) / o.th; if (r < bs) { bs = r; best = o } })
-    if (best) select((best as any).id, mode === 'world')
-  }
-  const onUp = (e: PointerEvent) => { if (drag && !drag.moved) pick(e.clientX, e.clientY); drag = null }
-  cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onDragMove); cv.addEventListener('pointerup', onUp)
-  disposers.push(() => { cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onDragMove); cv.removeEventListener('pointerup', onUp) })
-
-  const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
-  const $wl = $<SVGPolylineElement>('.fmap__wl')
-  const $wd = $<SVGCircleElement>('.fmap__wd')
-
-  function resize() {
-    const w = host.clientWidth, h = host.clientHeight, a = w / h, wide = a > 1.15
-    renderer.setSize(w, h, false); cam.aspect = a; cam.updateProjectionMatrix()
-    const half = mode === 'world' ? 2.7 : 4.7
-    camZ = mode === 'dom' ? Math.max(9.8, (wide ? 6.4 : 5.2) / (.364 * a)) : Math.max(6.5, half / (.364 * a))
-    gW.position.set(wide ? -.9 : 0, wide ? 0 : .8, 0)
-    gD.position.set(wide ? -.9 : 0, wide ? 0 : .9, 0)
-    gT.position.set(0, wide ? -.55 : .4, 0)
-  }
-  const ro = new ResizeObserver(resize); ro.observe(host); disposers.push(() => ro.disconnect())
-  window.addEventListener('resize', resize); disposers.push(() => window.removeEventListener('resize', resize))
-
-  function frame() {
-    raf = requestAnimationFrame(frame)
-    px += (mx - px) * .05; py += (my - py) * .05
-    cam.position.set(px * .6, -py * .35, camZ); cam.lookAt(0, 0, 0)
-    if (mode === 'world' && !drag) { if (tgt) { ry += wrap(tgt.ry - ry) * .08; rx += (tgt.rx - rx) * .08 } else { ry += rv; rv *= .95 } }
-    gW.rotation.set(rx, ry, 0)
-    scene.updateMatrixWorld()
-
-    labs.forEach(o => {
-      let on = o.m === mode && o.cond()
-      if (on) {
-        const s = scr(o.v, o.g)
-        o.e.style.transform = `translate(${s.x + o.dx}px,${s.y + o.dy}px)`
-        o.e.style.opacity = o.g === gW ? (facing(s.w, gW) > -.05 ? '1' : '0.1') : '1'
-      } else o.e.style.opacity = '0'
-    })
-    if (mode === 'world') ORDER.forEach(id => { const s = scr(mk[id].v, gW); (mk[id].s.material as THREE.SpriteMaterial).opacity = facing(s.w, gW) > 0 ? 1 : .25 })
-
-    const P = $<HTMLElement>('.fmap__panel').getBoundingClientRect()
-    const s = scr(nodeV(), grp())
-    const mob = innerWidth <= 700
-    let pl = ''
-    if (!mob) {
-      if (mode === 'time') { pl = `${s.x},${s.y} ${s.x},${P.bottom + 14}` }
-      else if (s.x < P.left - 30) { const ay = Math.max(P.top + 12, Math.min(P.bottom - 12, s.y)); pl = `${s.x},${s.y} ${P.left - 26},${s.y} ${P.left},${ay}` }
-    }
-    $wl.setAttribute('points', pl)
-    $wl.style.opacity = pl ? ((mode === 'world' && facing(s.w, gW) < 0) ? '0' : '0.9') : '0'
-    $wd.setAttribute('cx', String(s.x)); $wd.setAttribute('cy', String(s.y)); $wd.style.opacity = '0'
-
-    renderer.render(scene, cam)
-  }
-
-  setMode(mode)
-  { const c = C.FR; ry = -c[3] * Math.PI / 180; rx = c[2] * Math.PI / 180 * .75; tgt = null }
-  frame()
-
+function seeded(seed: number): Random {
   return () => {
-    cancelAnimationFrame(raf)
-    disposers.forEach(d => d())
-    renderer.dispose()
-    scene.traverse((obj) => {
-      const mesh = obj as any
-      mesh.geometry?.dispose?.()
-      const mat = mesh.material
-      if (Array.isArray(mat)) mat.forEach((m: any) => { m.map?.dispose?.(); m.dispose?.() })
-      else { mat?.map?.dispose?.(); mat?.dispose?.() }
+    seed = (seed * 16807) % 2147483647
+    return seed / 2147483647
+  }
+}
+
+/** A standard normal sample (Box–Muller). */
+function gaussian(random: Random) {
+  return Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
+}
+
+function gaussianVector(random: Random, scale = 1) {
+  return new Vector3(gaussian(random), gaussian(random), gaussian(random)).multiplyScalar(scale)
+}
+
+/** Latitude and longitude, in radians, read back from a country's equirectangular map position. */
+export function countryAngles(code: string) {
+  const position = positions[code]
+  if (!position) return null
+  const [x, y] = position
+  return { lat: (90 - y * 1.8) * Math.PI / 180, lon: (x * 3.6 - 180) * Math.PI / 180 }
+}
+
+function onGlobe({ lat, lon }: { lat: number; lon: number }) {
+  return new Vector3(Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)).multiplyScalar(RADIUS)
+}
+
+function spriteTexture(paint: (context: CanvasRenderingContext2D) => void) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 64
+  canvas.height = 64
+  const context = canvas.getContext('2d')
+  if (context) {
+    context.fillStyle = '#fff'
+    context.strokeStyle = '#fff'
+    paint(context)
+  }
+  return new CanvasTexture(canvas)
+}
+
+function disc(context: CanvasRenderingContext2D, radius: number) {
+  context.beginPath()
+  context.arc(32, 32, radius, 0, 2 * Math.PI)
+  context.fill()
+}
+
+function ring(context: CanvasRenderingContext2D, radius: number, width: number) {
+  context.lineWidth = width
+  context.beginPath()
+  context.arc(32, 32, radius, 0, 2 * Math.PI)
+  context.stroke()
+}
+
+const pad = (value: number) => String(value).padStart(2, '0')
+const allProspective = (group: NavigationGroup) => group.total > 0 && group.prospective === group.total
+const stillMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+interface Label {
+  element: HTMLDivElement
+  at: Vector3
+  dx: number
+  dy: number
+  shown(): boolean
+}
+
+/**
+ * Mounts the futuristic archive map: a dotted globe (countries), a wave of
+ * years around the present (time) or theme constellations (domains). Every
+ * node comes from the catalogue groups, so picking one names a real room.
+ */
+export function mountFuturisticMap(host: HTMLDivElement, options: MapSceneOptions): MountedMap | undefined {
+  let select: MountedMap['select'] = () => {}
+  const mounted = mountCursorScene(host, true, (requestDraw) => {
+    const map = createMap(host, options, requestDraw)
+    select = map.select
+    return map
+  })
+  if (!mounted) return
+  return { select: (value) => select(value), dispose: mounted.dispose }
+}
+
+function createMap(host: HTMLDivElement, { kind, groups, exhibits, onPick }: MapSceneOptions, requestDraw: () => void) {
+  const random = seeded(11)
+  const dot = spriteTexture((context) => disc(context, 28))
+  const hollow = spriteTexture((context) => ring(context, 23, 7))
+  const glow = spriteTexture((context) => {
+    disc(context, 9)
+    ring(context, 27, 3)
+  })
+  const textures: Texture[] = [dot, hollow, glow]
+
+  const scene = new Scene()
+  const content = new Group()
+  scene.add(content)
+  const view = { height: 0, distance: 7, targetHeight: 0, desktopFov: 40, mobileFov: 40, far: 100 }
+
+  const layer = document.createElement('div')
+  layer.className = 'fmap__labels'
+  host.append(layer)
+  const labels: Label[] = []
+  const nodes: { value: string; at: Vector3 }[] = []
+  const pickable = new Set(groups.filter(({ total }) => total > 0).map(({ value }) => value))
+  let current: string | null = null
+
+  function sprite(texture: Texture, color: number, size: number, at: Vector3) {
+    const mark = new Sprite(new SpriteMaterial({ map: texture, color, transparent: true, depthWrite: false }))
+    mark.scale.set(size, size, 1)
+    mark.position.copy(at)
+    content.add(mark)
+    return mark
+  }
+
+  function marker(prospective: boolean, size: number, at: Vector3) {
+    return prospective ? sprite(hollow, TEAL, size * 1.25, at) : sprite(dot, PAPER, size, at)
+  }
+
+  function points(coordinates: number[], color: number, size: number, opacity: number) {
+    const tint = new Color(color)
+    const colors = new Float32Array(coordinates.length)
+    for (let index = 0; index < coordinates.length; index += 3) {
+      const brightness = 0.3 + random() * 0.7
+      colors.set([tint.r * brightness, tint.g * brightness, tint.b * brightness], index)
+    }
+    const geometry = new BufferGeometry()
+    geometry.setAttribute('position', new BufferAttribute(new Float32Array(coordinates), 3))
+    geometry.setAttribute('color', new BufferAttribute(colors, 3))
+    const cloud = new Points<BufferGeometry, PointsMaterial>(geometry, new PointsMaterial({
+      size,
+      map: dot,
+      vertexColors: true,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      alphaTest: 0.01,
+    }))
+    content.add(cloud)
+    return cloud
+  }
+
+  function line(path: Vector3[], color: number, opacity: number, dashed = false) {
+    const geometry = new BufferGeometry().setFromPoints(path)
+    const material = dashed
+      ? new LineDashedMaterial({ color, dashSize: 0.07, gapSize: 0.06, transparent: true, opacity })
+      : new LineBasicMaterial({ color, transparent: true, opacity })
+    const stroke = new Line(geometry, material)
+    if (dashed) stroke.computeLineDistances()
+    content.add(stroke)
+    return stroke
+  }
+
+  function label(text: string, className: string, at: Vector3, [dx, dy] = [10, -6], shown = () => true) {
+    const element = document.createElement('div')
+    element.className = `fmap__lb ${className}`.trim()
+    element.textContent = text
+    layer.append(element)
+    labels.push({ element, at, dx, dy, shown })
+  }
+
+  function node(value: string, at: Vector3) {
+    if (pickable.has(value)) nodes.push({ value, at })
+  }
+
+  // --- Countries: a dotted globe that turns toward the selected country.
+  let tiltX = 0
+  let turnY = 0
+  let spin = 0
+  let aim: { x: number; y: number } | null = null
+  const globeMarks: Sprite[] = []
+
+  function buildWorld() {
+    content.add(new Mesh(
+      new SphereGeometry(RADIUS, 28, 18),
+      new MeshBasicMaterial({ color: 0x6a5a4a, wireframe: true, transparent: true, opacity: 0.07 }),
+    ))
+    const placed = groups.flatMap((group) => {
+      const angles = countryAngles(group.value)
+      return angles && group.total > 0 ? [{ group, at: onGlobe(angles) }] : []
     })
-    labs.forEach(l => l.e.remove())
+
+    const cloud: number[] = []
+    for (let index = 0; index < 2400; index++) {
+      cloud.push(...gaussianVector(random).normalize().multiplyScalar(RADIUS * (0.25 + 0.75 * Math.cbrt(random()))).toArray())
+    }
+    for (const { at } of placed) {
+      for (let index = 0; index < 70; index++) {
+        cloud.push(...at.clone().add(gaussianVector(random, 0.2)).normalize().multiplyScalar(RADIUS * (0.9 + random() * 0.1)).toArray())
+      }
+    }
+    points(cloud, PAPER, 0.028, 0.9)
+
+    for (const [width, height, roll, pitch] of [[3, 1.15, 0.35, 1], [2.5, 2.1, -0.3, 0.4]]) {
+      const orbit: Vector3[] = []
+      for (let step = 0; step <= 120; step++) {
+        const angle = step / 120 * 2 * Math.PI
+        orbit.push(new Vector3(width * Math.cos(angle), height * Math.sin(angle), 0))
+      }
+      line(orbit, TEAL, 0.35, true).rotation.set(pitch, 0, roll)
+    }
+
+    placed.forEach(({ group, at }, index) => {
+      const prospective = allProspective(group)
+      globeMarks.push(marker(prospective, 0.11, at))
+      label(group.label, prospective ? 'pro' : '', at)
+      node(group.value, at)
+      const next = placed[index + 1]
+      if (!next) return
+      const from = at.clone().normalize()
+      const to = next.at.clone().normalize()
+      const arc: Vector3[] = []
+      for (let step = 0; step <= 40; step++) {
+        const t = step / 40
+        arc.push(from.clone().lerp(to, t).normalize().multiplyScalar(RADIUS * (1 + 0.16 * Math.sin(Math.PI * t))))
+      }
+      const future = allProspective(next.group)
+      line(arc, future ? TEAL : ORANGE, future ? 0.45 : 0.5, future)
+    })
+
+    host.style.cursor = 'grab'
+    return (value: string) => {
+      const angles = countryAngles(value)
+      if (!angles) return
+      aim = { x: angles.lat * 0.75, y: -angles.lon }
+      if (!stillMotion()) return
+      tiltX = aim.x
+      turnY = aim.y
+    }
+  }
+
+  // --- Years: a wave of particles, solid before the present and dashed after it.
+  function buildTime() {
+    const xOf = (year: number) => (year - PRESENT) * YEAR_SPACING
+    const yOf = (x: number) => 0.35 * Math.sin(x * 0.85 + 1) - 0.05
+    const past: number[] = []
+    const future: number[] = []
+    for (let index = 0; index < 3600; index++) {
+      const x = (random() * 2 - 1) * 4.9
+      const target = x < 0 ? past : future
+      target.push(x, yOf(x) + gaussian(random) * 0.26 * (1 - Math.abs(x) / 9), gaussian(random) * 0.8)
+    }
+    points(past, 0xff8a5c, 0.03, 0.85)
+    points(future, TEAL, 0.03, 0.8)
+
+    const years = groups.map(({ value }) => Number(value))
+    const first = Math.min(...years, PRESENT)
+    const last = Math.max(...years, PRESENT)
+    const history: Vector3[] = []
+    const prospect: Vector3[] = [new Vector3(0, yOf(0), 0)]
+    for (let x = xOf(first); x <= xOf(last) + 0.001; x += 0.05) (x <= 0 ? history : prospect).push(new Vector3(x, yOf(x), 0))
+    line(history, ORANGE, 0.9)
+    line(prospect, TEAL, 0.7, true)
+    line([new Vector3(0, -2.6, 0), new Vector3(0, 3.4, 0)], PAPER, 0.35)
+    sprite(dot, 0xffffff, 0.09, new Vector3(0, yOf(0), 0))
+    label('2026 · présent', 'dim', new Vector3(0, 3.4, 0), [-34, -18])
+
+    for (const group of groups) {
+      const year = Number(group.value)
+      const at = new Vector3(xOf(year), yOf(xOf(year)), 0)
+      const prospective = year > PRESENT
+      marker(prospective, 0.14, at)
+      label(group.value, prospective ? 'pro' : 'dim', at, [-10, 12])
+      node(group.value, at)
+    }
+  }
+
+  // --- Themes: one constellation per category, its exhibits linked to its centre.
+  function buildDomains() {
+    const centres: Vector3[] = []
+    const clouds: Points<BufferGeometry, PointsMaterial>[] = []
+    const spokes: { line: Line; category: string }[] = []
+    const links: { line: Line; from: string; to: string }[] = []
+    const names = new Map(groups.map(({ value, label }) => [value, label]))
+
+    categories.forEach((category, index) => {
+      const angle = (index - 1) / 7 * 2 * Math.PI + 0.35
+      const centre = index ? new Vector3(Math.cos(angle) * 4.3, Math.sin(angle) * 2.5, gaussian(random) * 0.7) : new Vector3(-0.2, 0, 0)
+      centres.push(centre)
+      const spread = index ? 0.36 : 0.58
+      const cloud: number[] = []
+      for (let step = 0; step < (index ? 1000 : 1900); step++) {
+        const scale = step % 3 ? spread * 0.55 : spread
+        cloud.push(centre.x + gaussian(random) * scale, centre.y + gaussian(random) * scale * 0.9, centre.z + gaussian(random) * scale * 0.8)
+      }
+      clouds.push(points(cloud, index ? 0xcfc7ba : 0xffb89a, 0.036, 0.55))
+      const nameAt = centre.clone().add(index ? new Vector3(-0.7, 0.9, 0) : new Vector3(-0.3, 0.1, 0))
+      label(`${pad(index + 1)} · ${names.get(category) ?? category}`, 'dim', nameAt, [0, 0])
+      node(category, centre)
+
+      for (const exhibit of exhibits.filter((item) => item.category === category)) {
+        const at = centre.clone().add(new Vector3(gaussian(random) * spread * 0.9, gaussian(random) * spread * 0.7, gaussian(random) * 0.3))
+        marker(exhibit.prospective, 0.12, at)
+        spokes.push({ line: line([centre, at], exhibit.prospective ? TEAL : ORANGE, 0.7, exhibit.prospective), category })
+        label(`${exhibit.year} · ${exhibit.title}`, exhibit.prospective ? 'pro' : '', at, [8, -4], () => current === category)
+      }
+    })
+
+    for (const [from, to] of THEME_LINKS) {
+      const start = centres[from]
+      const end = centres[to]
+      const middle = start.clone().add(end).multiplyScalar(0.5)
+      const bend = from && to
+        ? middle.clone().setZ(0).normalize().multiplyScalar(0.55)
+        : new Vector3(start.y - end.y, end.x - start.x, 0).normalize().multiplyScalar(0.7)
+      const path = new QuadraticBezierCurve3(start, middle.clone().add(bend), end).getPoints(48).slice(6, -6)
+      links.push({ line: line(path, TEAL, 0.22, true), from: categories[from], to: categories[to] })
+    }
+
+    return (value: string) => {
+      clouds.forEach((cloud, index) => { cloud.material.opacity = categories[index] === value ? 1 : 0.6 })
+      for (const spoke of spokes) spoke.line.visible = spoke.category === value
+      for (const link of links) {
+        const lit = link.from === value || link.to === value
+        const material = link.line.material as LineDashedMaterial
+        material.opacity = lit ? 0.85 : 0.22
+        material.color.set(lit ? ORANGE : TEAL)
+      }
+    }
+  }
+
+  let onSelect: (value: string) => void = () => {}
+  if (kind === 'pays') onSelect = buildWorld()
+  else if (kind === 'annee') buildTime()
+  else onSelect = buildDomains()
+
+  const halo = sprite(glow, ORANGE, 0.5, new Vector3())
+  halo.visible = false
+
+  function select(value: string) {
+    const picked = nodes.find((item) => item.value === value)
+    if (!picked) return
+    current = value
+    halo.position.copy(picked.at)
+    halo.visible = true
+    onSelect(value)
+    requestDraw()
+  }
+
+  const world = new Vector3()
+  const toCamera = new Vector3()
+
+  /** How much a point on the globe faces the camera: below zero it is on the far side. */
+  function facing(point: Vector3, camera: PerspectiveCamera) {
+    if (kind !== 'pays') return 1
+    const normal = point.clone().sub(content.position).normalize()
+    return normal.dot(toCamera.copy(camera.position).sub(point).normalize())
+  }
+
+  /** Screen position of a point of the content, in host pixels. */
+  function project(at: Vector3, camera: PerspectiveCamera) {
+    content.localToWorld(world.copy(at))
+    const point = world.clone()
+    world.project(camera)
+    return { x: (world.x + 1) / 2 * host.clientWidth, y: (1 - world.y) / 2 * host.clientHeight, point }
+  }
+
+  // Dragging turns the globe; the click that ends a drag picks nothing.
+  let drag: { x: number; y: number; startX: number; startY: number; moved: boolean } | null = null
+  let dragged = false
+
+  const onPointerDown = (event: PointerEvent) => {
+    dragged = false
+    if (kind === 'pays') drag = { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false }
+  }
+  const onPointerMove = (event: PointerEvent) => {
+    if (!drag) return
+    const dx = event.clientX - drag.x
+    const dy = event.clientY - drag.y
+    drag.x = event.clientX
+    drag.y = event.clientY
+    if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > DRAG_THRESHOLD) drag.moved = true
+    if (!drag.moved) return
+    aim = null
+    turnY += dx * DRAG_SPEED
+    tiltX = Math.max(-MAX_TILT, Math.min(MAX_TILT, tiltX + dy * DRAG_SPEED))
+    spin = dx * DRAG_SPEED
+    requestDraw()
+  }
+  const onPointerUp = () => {
+    dragged = drag?.moved ?? false
+    drag = null
+  }
+
+  // Scrolling over the years steps to the previous or next one.
+  let lastWheel = -Infinity
+  const onWheel = (event: WheelEvent) => {
+    if (kind !== 'annee' || nodes.length === 0 || performance.now() - lastWheel < WHEEL_PAUSE_MS) return
+    lastWheel = performance.now()
+    const index = nodes.findIndex(({ value }) => value === current)
+    const next = (index + (event.deltaY > 0 ? 1 : -1) + nodes.length) % nodes.length
+    onPick(nodes[next].value)
+  }
+
+  host.addEventListener('pointerdown', onPointerDown)
+  window.addEventListener('pointermove', onPointerMove)
+  window.addEventListener('pointerup', onPointerUp)
+  host.addEventListener('wheel', onWheel, { passive: true })
+
+  return {
+    scene,
+    view,
+    select,
+    animate() {
+      if (kind !== 'pays' || drag) return
+      if (aim) {
+        turnY += Math.atan2(Math.sin(aim.y - turnY), Math.cos(aim.y - turnY)) * EASE
+        tiltX += (aim.x - tiltX) * EASE
+      } else {
+        turnY += spin
+        spin *= 0.95
+      }
+    },
+    beforeRender(camera: PerspectiveCamera) {
+      content.rotation.set(tiltX, turnY, 0)
+      scene.updateMatrixWorld()
+      camera.updateMatrixWorld()
+      for (const item of labels) {
+        if (!item.shown()) {
+          item.element.style.opacity = '0'
+          continue
+        }
+        const { x, y, point } = project(item.at, camera)
+        item.element.style.transform = `translate(${x + item.dx}px,${y + item.dy}px)`
+        item.element.style.opacity = facing(point, camera) > -0.05 ? '1' : '0.1'
+      }
+      for (const mark of globeMarks) {
+        content.localToWorld(world.copy(mark.position))
+        mark.material.opacity = facing(world.clone(), camera) > 0 ? 1 : 0.25
+      }
+    },
+    onClick(ndc: Vector2, camera: PerspectiveCamera) {
+      if (dragged) {
+        dragged = false
+        return
+      }
+      scene.updateMatrixWorld()
+      camera.updateMatrixWorld()
+      const pointer = { x: (ndc.x + 1) / 2 * host.clientWidth, y: (1 - ndc.y) / 2 * host.clientHeight }
+      let best: string | null = null
+      let closest = 1
+      for (const { value, at } of nodes) {
+        const { x, y, point } = project(at, camera)
+        if (facing(point, camera) < -0.05) continue
+        const distance = Math.hypot(x - pointer.x, y - pointer.y) / PICK_RADIUS[kind]
+        if (distance < closest) {
+          closest = distance
+          best = value
+        }
+      }
+      if (best !== null) onPick(best)
+    },
+    resize(camera: PerspectiveCamera) {
+      const { distance, x, y } = FRAMING[kind](camera.aspect, camera.aspect > 1.15)
+      view.distance = distance
+      content.position.set(x, y, 0)
+    },
+    dispose() {
+      host.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      host.removeEventListener('wheel', onWheel)
+      host.style.cursor = ''
+      layer.remove()
+      scene.traverse((object: Object3D) => {
+        const { geometry, material } = object as Partial<Mesh<BufferGeometry, Material>>
+        // Sprites share one geometry across the whole page; only their materials are ours.
+        if (!(object instanceof Sprite)) geometry?.dispose()
+        material?.dispose()
+      })
+      for (const texture of textures) texture.dispose()
+    },
   }
 }

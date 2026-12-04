@@ -50,9 +50,10 @@ test('the preview walks from the gate through 2046 to an archive room and back',
   expect(window.location.hash).toBe('#/carte/annee')
   expect(heading()).toBe('Chronologie')
 
-  await act(() => button('2012').click())
-  expect(window.location.hash).toBe('#/salle/annee/2012')
-  expect(heading()).toBe('2012')
+  await act(() => button('2018').click())
+  await act(() => button('Entrer dans la salle 2018').click())
+  expect(window.location.hash).toBe('#/salle/annee/2018')
+  expect(heading()).toBe('2018')
   expect(document.body.textContent).toContain('Salle de démonstration du lot Navigation.')
 
   await act(() => document.querySelector<HTMLAnchorElement>('a[href="#/carte/annee"]')!.click())
@@ -62,6 +63,7 @@ test('the preview walks from the gate through 2046 to an archive room and back',
 test('country rooms are named in French', async () => {
   await visit('#/carte/pays')
   await act(() => button('France').click())
+  await act(() => button('Entrer dans la salle France').click())
   expect(window.location.hash).toBe('#/salle/pays/FR')
   expect(heading()).toBe('France')
 })

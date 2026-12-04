@@ -1,84 +1,222 @@
-import { useEffect, useRef } from 'react'
-import type { ComponentProps } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { ComponentProps, KeyboardEvent } from 'react'
 import { NavLink } from 'react-router-dom'
 import { filterKinds } from '../../app/contracts'
 import type { FilterKind } from '../../app/contracts'
 import { mapPath } from '../../app/paths'
 import type { MuseumScreens } from '../../app/screens'
+import { exhibitionCount } from '../../i18n/fr/interface'
+import { NavigationHeading } from '../../navigation/NavigationHeading'
+import { navigationGroups } from '../../navigation/groups'
+import type { NavigationGroup } from '../../navigation/groups'
+import type { MapExhibit, MountedMap } from './futuristicMapScene'
 import './map.css'
 
 const mapNames: Record<FilterKind, string> = {
-  annee: 'TEMPS',
-  pays: 'MONDE',
-  categorie: 'DOMAINES',
+  annee: 'Temps',
+  pays: 'Monde',
+  categorie: 'Domaines',
 }
 
-const kindToMode: Record<FilterKind, 'time' | 'world' | 'dom'> = {
-  annee: 'time',
-  pays: 'world',
-  categorie: 'dom',
+const mapTitles: Record<FilterKind, string> = {
+  annee: 'Chronologie',
+  pays: 'Carte du monde',
+  categorie: 'Constellations thématiques',
+}
+
+const hints: Record<FilterKind, string> = {
+  annee: 'Faites défiler ou choisissez une année',
+  pays: 'Faites tourner le globe ou choisissez un pays',
+  categorie: 'Choisissez une constellation',
+}
+
+const PRESENT = 2026
+const ARROW_STEPS: Partial<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+
+const loadScene = () => import('./futuristicMapScene')
+
+function scenarios(count: number) {
+  return count === 1 ? '1 scénario prospectif' : `${count} scénarios prospectifs`
+}
+
+function belongsTo(kind: FilterKind, exhibit: MapExhibit, value: string) {
+  if (kind === 'annee') return String(exhibit.year) === value
+  if (kind === 'pays') return exhibit.countries.includes(value)
+  return exhibit.category === value
 }
 
 export function ArchiveMap({
   kind,
-  achievements: _achievements,
+  mode,
+  achievements,
   onOpenGroup,
 }: ComponentProps<MuseumScreens['Map']>) {
-  const root = useRef<HTMLDivElement>(null)
+  const groups = useMemo(() => navigationGroups(kind, achievements), [kind, achievements])
+  const exhibits = useMemo<MapExhibit[]>(() => achievements.map(({ id, title, year, countries, category, kind: status }) => ({
+    id,
+    title,
+    year,
+    countries,
+    category,
+    prospective: status === 'prospective',
+  })), [achievements])
+  const open = groups.filter(({ total }) => total > 0)
+  const [picked, setPicked] = useState<string | null>(null)
+  const selected = open.find(({ value }) => value === picked) ?? open[0]
+  const stage = useRef<HTMLDivElement>(null)
+  const scene = useRef<MountedMap>(undefined)
+  const shown = useRef(selected?.value)
+  const list = useRef<HTMLUListElement>(null)
+  shown.current = selected?.value
 
   useEffect(() => {
-    const host = root.current
-    if (!host) return
-    let dispose: (() => void) | undefined
+    const host = stage.current
+    if (!host || typeof WebGL2RenderingContext === 'undefined') return
+
     let active = true
-    void import('./futuristicMapScene').then(({ mountFuturisticMap }) => {
+    void loadScene().then(({ mountFuturisticMap }) => {
       if (!active) return
-      dispose = mountFuturisticMap(host, {
-        mode: kindToMode[kind],
-        onEnter: (id) => onOpenGroup(String(id)),
-      })
+      scene.current = mountFuturisticMap(host, { kind, groups, exhibits, onPick: setPicked })
+      if (shown.current) scene.current?.select(shown.current)
+    }).catch(() => {
+      // Without WebGL the lists below remain the whole map.
     })
+
     return () => {
       active = false
-      dispose?.()
+      scene.current?.dispose()
+      scene.current = undefined
     }
-  }, [kind, onOpenGroup])
+  }, [kind, groups, exhibits])
+
+  useEffect(() => {
+    if (selected) scene.current?.select(selected.value)
+  }, [selected])
+
+  function step(delta: number) {
+    const index = open.findIndex(({ value }) => value === selected?.value)
+    const next = open[(index + delta + open.length) % open.length]
+    setPicked(next.value)
+    return next.value
+  }
+
+  function onListKey(event: KeyboardEvent<HTMLUListElement>) {
+    const delta = ARROW_STEPS[event.key]
+    if (!delta || open.length === 0) return
+    event.preventDefault()
+    const value = step(delta)
+    list.current?.querySelector<HTMLButtonElement>(`button[data-value="${value}"]`)?.focus()
+  }
+
+  const items = selected ? exhibits.filter((exhibit) => belongsTo(kind, exhibit, selected.value)) : []
 
   return (
-    <div ref={root} className="fmap">
-      <div className="fmap__cone" />
-      <div className="fmap__glow" />
-      <canvas className="fmap__canvas" />
-      <svg className="fmap__wire"><polyline className="fmap__wl" fill="none" stroke="#ff5a2c" strokeWidth="1" /><circle className="fmap__wd" r="2" fill="#ff5a2c" /></svg>
-      <div className="fmap__labels" />
+    <main className="fmap" data-mode={mode} data-kind={kind}>
+      {mode === 'full' && (
+        <>
+          <div className="fmap__cone" aria-hidden="true" />
+          <div className="fmap__glow" aria-hidden="true" />
+          <div ref={stage} className="fmap__stage" aria-hidden="true" />
+        </>
+      )}
 
       <header className="fmap__header">
-        <div>HUMANITY ARCHIVE &nbsp;·&nbsp; 2006–2046<div className="fmap__bar" /></div>
-        <div className="fmap__tabs">
-          {filterKinds.map((filter) => (
-            <NavLink key={filter} to={mapPath(filter)} end className={({ isActive }) => isActive ? 'on' : ''}>
-              {mapNames[filter]}
-            </NavLink>
-          ))}
+        <div>
+          <p className="fmap__meta">Archives de l’humanité · 2006–2046</p>
+          <NavigationHeading title={mapTitles[kind]} className="fmap__title" />
+          <div className="fmap__bar" aria-hidden="true">
+            {exhibits.map(({ id, prospective }) => <i key={id} className={prospective ? '' : 'on'} />)}
+          </div>
         </div>
-        <span className="fmap__ret">MUSÉE AMADEUS</span>
+        <nav className="fmap__tabs" aria-label="Explorer les archives">
+          {filterKinds.map((filter) => (
+            <NavLink key={filter} to={mapPath(filter)} end>{mapNames[filter]}</NavLink>
+          ))}
+        </nav>
+        <span className="fmap__ret">Musée Amadeus</span>
       </header>
 
-      <aside className="fmap__panel">
-        <p className="fmap__tag" />
-        <h1 className="fmap__ttl" />
-        <div className="fmap__row"><div className="fmap__thumb" /><ul className="fmap__lst" /></div>
-        <button type="button" className="fmap__enter" />
-      </aside>
+      {selected && (
+        <section className={kind === 'annee' ? 'fmap__panel left' : 'fmap__panel'} aria-labelledby="fmap-room">
+          <p className="fmap__tag">
+            ● {exhibitionCount(selected.total)}
+            {selected.prospective > 0 && ` · ${scenarios(selected.prospective)}`}
+          </p>
+          <h2 id="fmap-room" className="fmap__ttl">{selected.label}</h2>
+          <ul className="fmap__lst">
+            {items.map(({ id, title, year, prospective }) => (
+              <li key={id} className={prospective ? 'p' : ''}>
+                {title} ({year}){prospective && ' · prospectif'}
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="fmap__enter" onClick={() => onOpenGroup(selected.value)}>
+            Entrer dans la salle {selected.label} <span aria-hidden="true">↗</span>
+          </button>
+        </section>
+      )}
 
-      <nav className="fmap__nav">
-        <div className="fmap__nw" />
-        <div className="fmap__nd" />
-        <div className="fmap__nt">
-          <div className="fmap__ruler" />
-          <div className="fmap__ctl"><span>← ANNÉE PRÉCÉDENTE</span><span>FAITES DÉFILER OU CLIQUEZ SUR UNE ANNÉE POUR ENTRER</span><span>ANNÉE SUIVANTE →</span></div>
-        </div>
+      <nav className="fmap__nav" aria-label="Salles">
+        {kind === 'annee' && <YearRuler groups={groups} selected={selected?.value} />}
+        {/* Arrow keys move the selection along the list, like the previous and next buttons. */}
+        <ul ref={list} className="fmap__items" onKeyDown={onListKey}>
+          {groups.map((group) => (
+            <li key={group.value}>
+              <GroupButton group={group} pressed={group === selected} onSelect={setPicked} />
+            </li>
+          ))}
+        </ul>
+        {open.length > 1 && (
+          <div className="fmap__ctl">
+            <button type="button" onClick={() => step(-1)}><span aria-hidden="true">←</span> Précédent</button>
+            <span>{hints[kind]}</span>
+            <button type="button" onClick={() => step(1)}>Suivant <span aria-hidden="true">→</span></button>
+          </div>
+        )}
       </nav>
-    </div>
+      {achievements.length === 0 && <p className="fmap__empty">Aucune exposition disponible.</p>}
+    </main>
+  )
+}
+
+function YearRuler({ groups, selected }: { groups: readonly NavigationGroup[]; selected?: string }) {
+  const years = new Set(groups.map(({ value }) => value))
+  const ticks = []
+  for (let year = 2006; year <= 2046; year++) {
+    const classes = ['fmap__tk']
+    if (years.has(String(year))) classes.push('pop')
+    if (year > PRESENT) classes.push('pro')
+    if (year === PRESENT) classes.push('now')
+    if (String(year) === selected) classes.push('on')
+    ticks.push(<i key={year} className={classes.join(' ')} />)
+  }
+  return <div className="fmap__ruler" aria-hidden="true">{ticks}</div>
+}
+
+function GroupButton({
+  group,
+  pressed,
+  onSelect,
+}: {
+  group: NavigationGroup
+  pressed: boolean
+  onSelect(value: string): void
+}) {
+  const { label, total, prospective, value } = group
+  const count = total === 0 ? 'Aucune exposition' : exhibitionCount(total)
+
+  return (
+    <button
+      type="button"
+      className={prospective > 0 && prospective === total ? 'fmap__it p' : 'fmap__it'}
+      data-value={value}
+      aria-pressed={pressed}
+      disabled={total === 0}
+      onClick={() => onSelect(value)}
+    >
+      <span className="fmap__it-label">{label}</span>
+      <span className="fmap__it-count">{count}</span>
+      {prospective > 0 && <span className="fmap__it-status">{scenarios(prospective)}</span>}
+    </button>
   )
 }
