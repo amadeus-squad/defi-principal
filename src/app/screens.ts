@@ -39,6 +39,7 @@ export interface MuseumDetailsProps {
 }
 
 export interface MuseumScreens {
+  Landing: ComponentType<{ mode: RenderMode; onExplore(): void }>
   Gate: ComponentType<{ mode: RenderMode; onExplore(): void }>
   Discovery: ComponentType<{
     mode: RenderMode
@@ -57,6 +58,7 @@ export interface MuseumScreens {
     filter: MuseumFilter
     mode: RenderMode
     onBack(): void
+    onOpenBook?(id: string): void
   }>
   List: ComponentType<ExhibitionScreenProps & { onBack?(): void }>
   Ending: ComponentType<{ mode: RenderMode; returning: boolean; onReturnComplete(): void }>

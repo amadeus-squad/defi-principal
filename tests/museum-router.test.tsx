@@ -20,7 +20,8 @@ const catalogue: MuseumCatalogue = {
 }
 
 const screens: MuseumScreens = {
-  Gate: ({ onExplore }) => <button onClick={onExplore}>Explorer</button>,
+  Landing: ({ onExplore }) => <button onClick={onExplore}>Explorer</button>,
+  Gate: ({ onExplore }) => <button onClick={onExplore}>Explorer le portail</button>,
   Discovery: ({ revealing, onStartRevelation, onRevealFuture, onSkip }) => (
     <>
       <button onClick={onStartRevelation}>Découvrir</button>
@@ -114,6 +115,7 @@ test('walks through the narrative, ignores empty groups and restores progress', 
   ))
 
   await click('Explorer')
+  await click('Explorer le portail')
   await click('Découvrir')
   expect(store.getState().phase).toBe('revelation')
   await click('Révéler 2046')

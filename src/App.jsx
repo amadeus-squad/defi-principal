@@ -22,7 +22,7 @@ export default function App() {
         <BrowserRouter>
           <Suspense fallback={null}>
             <Routes>
-              <Route path="/" element={<Landing onEnter="/src/navigation/preview.html#/" />} />
+              <Route path="/" element={<Landing />} />
               <Route path="/logs" element={<LogsHome />} />
               <Route path="/admin" element={<LogsAdmin homeHref="/logs" />} />
               <Route path="/logs/admin" element={<LogsAdmin homeHref="/logs" />} />

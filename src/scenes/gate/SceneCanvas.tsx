@@ -1,8 +1,23 @@
 import { useEffect, useRef } from 'react'
 import type { MountedCursorScene } from './cursorScene'
 
+export interface DiscoveryCard {
+  image: string
+  title: string
+  year: number
+  future: boolean
+  domain: string
+  countries: string
+  brief: string
+  impact: string
+}
+
 type SceneLoader = () => Promise<{
-  mountScene(host: HTMLDivElement, interactive: boolean): MountedCursorScene | undefined
+  mountScene(
+    host: HTMLDivElement,
+    interactive: boolean,
+    options?: { onCardSelect?: (card: DiscoveryCard) => void },
+  ): MountedCursorScene | undefined
 }>
 
 export function SceneCanvas({
@@ -10,11 +25,13 @@ export function SceneCanvas({
   interactive,
   load,
   enterAt,
+  onCardSelect,
 }: {
   className: string
   interactive: boolean
   load: SceneLoader
   enterAt?: number
+  onCardSelect?: (card: DiscoveryCard) => void
 }) {
   const scene = useRef<HTMLDivElement>(null)
   const mounted = useRef<MountedCursorScene>(undefined)
@@ -32,7 +49,7 @@ export function SceneCanvas({
     let active = true
     void load().then(({ mountScene }) => {
       if (!active) return
-      mounted.current = mountScene(host, interactive)
+      mounted.current = mountScene(host, interactive, { onCardSelect })
       if (pendingEntry.current !== undefined) mounted.current?.enter(pendingEntry.current)
     }).catch(() => {
       // The screen retains its HTML or CSS fallback when WebGL cannot initialize.
@@ -43,7 +60,7 @@ export function SceneCanvas({
       mounted.current?.dispose()
       mounted.current = undefined
     }
-  }, [interactive, load])
+  }, [interactive, load, onCardSelect])
 
   return <div ref={scene} className={className} aria-hidden="true" />
 }

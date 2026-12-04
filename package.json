@@ -17,7 +17,8 @@
     "catalogue:importer": "node scripts/catalogue.js importer"
   },
   "dependencies": {
-    "@upstash/redis": "^1.41.1",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "iso-3166-1": "2.1.1",
     "lucide-react": "^1.87.0",
     "motion": "^14.14.0",

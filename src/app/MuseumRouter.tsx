@@ -19,17 +19,27 @@ export function MuseumRouter(props: MuseumRouterProps) {
   return (
     <>
       <Routes>
+        <Route path={paths.landing} element={<LandingRoute {...props} />} />
         <Route path={paths.gate} element={<GateRoute {...props} />} />
         <Route path={paths.discovery} element={<DiscoveryRoute {...props} />} />
         <Route path={paths.map} element={<MapRoute {...props} />} />
         <Route path={paths.room} element={<RoomRoute {...props} />} />
         <Route path={paths.end} element={<EndingRoute {...props} />} />
         <Route path={paths.list} element={<ListRoute {...props} />} />
-        <Route path="*" element={<Navigate to={paths.gate} replace />} />
+        <Route path="*" element={<Navigate to={paths.landing} replace />} />
       </Routes>
       <MuseumChrome {...props} />
     </>
   )
+}
+
+function LandingRoute({ screens: { Landing }, store }: MuseumRouterProps) {
+  const navigate = useNavigate()
+  const mode = useStore(store, ({ prefs }) => prefs.renderMode)
+  useLayoutEffect(() => store.getState().visitGate(), [store])
+
+  // The landing page introduces the museum; its call to action opens the portal.
+  return <Landing mode={mode} onExplore={() => navigate(paths.gate)} />
 }
 
 function GateRoute({ screens: { Gate }, store }: MuseumRouterProps) {
@@ -116,6 +126,7 @@ function RoomRoute({ catalogue, screens: { Room, List }, store }: MuseumRouterPr
       achievements={achievements}
       mode={mode}
       onSelect={onSelect}
+      onOpenBook={store.getState().openBook}
       onBack={onBack}
     />
   )
