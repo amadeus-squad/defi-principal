@@ -1,85 +1,37 @@
 export const VERSION = "1.0.0";
 
-// Capturé AVANT le wrapper de fetch, pour ne pas boucler à l'infini
-let nativeFetch =
-  typeof window !== "undefined" && typeof window.fetch === "function"
-    ? window.fetch.bind(window)
-    : fetch;
-
-const newId = () => Math.random().toString(16).slice(2, 8);
-
-let currentApiBase = "/api";
-let handlersInstalled = false;
+const DEMO_FAILURES = {
+  panier: { level: "CRITICAL", message: "Échec simulé du rendu du panier" },
+  promise: { level: "ERROR", message: "Rejet simulé d’une promesse de paiement" },
+  http: { level: "ERROR", component: "api", message: "Réponse HTTP en échec pendant la simulation" },
+  network: { level: "CRITICAL", component: "api", message: "Serveur de simulation injoignable" },
+};
 
 export function normalizeApiBase(apiBase) {
   return String(apiBase || "/api").replace(/\/+$/, "");
 }
 
-export function log(level, component, message, extra = {}) {
-  const { apiBase, ...rest } = extra;
-  const base = normalizeApiBase(apiBase || currentApiBase);
+export function recordDemoFailure(kind, apiBase, status) {
+  const { level, component = kind, message } = DEMO_FAILURES[kind];
   const entry = {
-    id: newId(),
+    id: crypto.randomUUID().slice(0, 8),
     ts: new Date().toISOString(),
     level,
     component,
-    message: String(message),
-    route: typeof window !== "undefined" ? window.location.pathname : "",
+    message,
+    route: "/logs",
     version: VERSION,
-    userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
-    ...rest,
+    status,
   };
-  const sendFetch =
-    typeof window !== "undefined" &&
-    !handlersInstalled &&
-    typeof window.fetch === "function"
-      ? window.fetch.bind(window)
-      : nativeFetch;
-  sendFetch(`${base}/log`, {
+
+  void fetch(`${normalizeApiBase(apiBase)}/log`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(entry),
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
     keepalive: true,
-  }).catch(() => {});
-  return entry; // l'id sert de référence « ERR-xxxxxx »
-}
+  }).catch(() => undefined);
 
-export function installLogHandlers(options = {}) {
-  if (options.apiBase) {
-    currentApiBase = normalizeApiBase(options.apiBase);
-  }
-  if (typeof window === "undefined" || handlersInstalled) return;
-  handlersInstalled = true;
-  nativeFetch = window.fetch.bind(window);
-
-  window.addEventListener("error", (e) =>
-    log("ERROR", "global", e.message, { stack: e.error?.stack })
-  );
-  window.addEventListener("unhandledrejection", (e) =>
-    log("ERROR", "promise", e.reason?.message || e.reason, {
-      stack: e.reason?.stack,
-    })
-  );
-
-  window.fetch = async (...args) => {
-    const requestId = newId();
-    const url = typeof args[0] === "string" ? args[0] : args[0]?.url || "";
-    const logEndpoint = `${currentApiBase}/log`;
-    try {
-      const res = await nativeFetch(...args);
-      if (!res.ok && !url.startsWith(logEndpoint)) {
-        log("ERROR", "api", `HTTP ${res.status} sur ${url}`, {
-          status: res.status,
-          requestId,
-        });
-      }
-      return res;
-    } catch (err) {
-      log("CRITICAL", "api", `Réseau injoignable : ${url}`, {
-        stack: err.stack,
-        requestId,
-      });
-      throw err;
-    }
-  };
+  return entry;
 }

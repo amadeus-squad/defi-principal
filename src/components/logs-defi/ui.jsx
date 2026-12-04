@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, animate, motion, useAnimate } from "motion/react";
 import {
   Activity,
@@ -17,7 +17,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { installLogHandlers } from "./logger";
 
 /* ---------- Contexte & Provider ---------- */
 
@@ -35,15 +34,8 @@ export function LogsDefiProvider({
   apiBase = "/api",
   adminHref = "/admin",
   homeHref = "/",
-  installHandlers = false,
   children,
 }) {
-  useEffect(() => {
-    if (installHandlers) {
-      installLogHandlers({ apiBase });
-    }
-  }, [apiBase, installHandlers]);
-
   return (
     <MotionConfig reducedMotion="user">
       <LogsDefiContext.Provider value={{ apiBase, adminHref, homeHref }}>
@@ -59,8 +51,8 @@ export const CAUSES = {
   db: "Base injoignable : vérifier le service Upstash/DB et les variables d'environnement, puis redéployer.",
   api: "Appel API en échec : consulter les logs Vercel de la fonction concernée.",
   panier:
-    "Erreur de rendu : donnée manquante (undefined). À transmettre à l'équipe de développement avec la stack.",
-  promise: "Promesse non gérée : ajouter un try/catch autour de l'appel asynchrone.",
+    "Erreur de rendu simulée dans le panier.",
+  promise: "Rejet simulé d’une opération asynchrone.",
   global: "Exception JavaScript non attrapée : voir la stack et le fichier source.",
 };
 
@@ -460,136 +452,128 @@ export function GrapheHeures({ donnees, cleFiltre }) {
 /* ---------- Tiroir de détail ---------- */
 
 export function TiroirDetail({ groupe, onFermer, onCopier }) {
-  useEffect(() => {
-    if (!groupe) return;
-    function surTouche(e) {
-      if (e.key === "Escape") onFermer();
-    }
-    window.addEventListener("keydown", surTouche);
-    return () => window.removeEventListener("keydown", surTouche);
-  }, [groupe, onFermer]);
+  const dialogRef = useRef(null);
+  const titleId = useId();
 
-  const premier = groupe?.items?.[0];
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const opener = document.activeElement;
+    dialog.showModal();
+
+    return () => {
+      if (dialog.open) dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [groupe]);
+
+  if (!groupe) return null;
+
+  const premier = groupe.items[0];
 
   return (
-    <AnimatePresence>
-      {groupe && (
-        <>
-          <motion.div
-            className="drawer-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={onFermer}
-            aria-hidden="true"
-          />
+    <dialog
+      className="drawer"
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onFermer();
+      }}
+    >
+    <div className="drawer-entete">
+      <div>
+        <div className="drawer-badges">
+          <span className={`badge-niv ${groupe.level}`}>
+            {groupe.level === "CRITICAL" && (
+              <span className="point-pulse" aria-hidden="true" />
+            )}
+            {groupe.level}
+          </span>
+          <span className="chip-composant">{groupe.component}</span>
+        </div>
+        <h2 id={titleId} className="drawer-titre">
+          {groupe.message || "Erreur sans message"}
+        </h2>
+      </div>
 
-          <motion.aside
-            className="drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="drawer-titre"
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ type: "spring", stiffness: 340, damping: 30 }}
-          >
-            <div className="drawer-entete">
-              <div>
-                <div className="drawer-badges">
-                  <span className={`badge-niv ${groupe.level}`}>
-                    {groupe.level === "CRITICAL" && (
-                      <span className="point-pulse" aria-hidden="true" />
-                    )}
-                    {groupe.level}
-                  </span>
-                  <span className="chip-composant">{groupe.component}</span>
-                </div>
-                <h2 id="drawer-titre" className="drawer-titre">
-                  {groupe.message || "Erreur sans message"}
-                </h2>
-              </div>
+      <button
+        type="button"
+        className="btn-fermer"
+        onClick={onFermer}
+        aria-label="Fermer le panneau de détail"
+      >
+        <X size={18} aria-hidden="true" />
+      </button>
+    </div>
 
-              <button
-                type="button"
-                className="btn-fermer"
-                onClick={onFermer}
-                aria-label="Fermer le panneau de détail"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
+    <div className="drawer-corps">
+      <div className="callout-cause">
+        <div className="callout-titre">Cause probable</div>
+        <p>
+          {Object.hasOwn(CAUSES, groupe.component)
+            ? CAUSES[groupe.component]
+            : "Non documentée : transmettre à l'équipe de développement."}
+        </p>
+      </div>
 
-            <div className="drawer-corps">
-              <div className="callout-cause">
-                <div className="callout-titre">Cause probable</div>
-                <p>
-                  {CAUSES[groupe.component] ||
-                    "Non documentée : transmettre à l'équipe de développement."}
-                </p>
-              </div>
+      <div className="meta-grille">
+        <div className="meta-item">
+          <div className="meta-cle">Occurrences</div>
+          <div className="meta-val">{groupe.count}</div>
+        </div>
+        <div className="meta-item">
+          <div className="meta-cle">Version</div>
+          <div className="meta-val mono">{typeof premier.version === "string" && premier.version || "—"}</div>
+        </div>
+        <div className="meta-item">
+          <div className="meta-cle">Première vue</div>
+          <div className="meta-val">{formatDateFr(groupe.first)}</div>
+        </div>
+        <div className="meta-item">
+          <div className="meta-cle">Dernière vue</div>
+          <div className="meta-val">{formatDateFr(groupe.last)}</div>
+        </div>
+        <div className="meta-item" style={{ gridColumn: "1 / -1" }}>
+          <div className="meta-cle">Route</div>
+          <div className="meta-val mono">{typeof premier.route === "string" && premier.route || "—"}</div>
+        </div>
+      </div>
 
-              <div className="meta-grille">
-                <div className="meta-item">
-                  <div className="meta-cle">Occurrences</div>
-                  <div className="meta-val">{groupe.count}</div>
-                </div>
-                <div className="meta-item">
-                  <div className="meta-cle">Version</div>
-                  <div className="meta-val mono">{premier?.version || "—"}</div>
-                </div>
-                <div className="meta-item">
-                  <div className="meta-cle">Première vue</div>
-                  <div className="meta-val">{formatDateFr(groupe.first)}</div>
-                </div>
-                <div className="meta-item">
-                  <div className="meta-cle">Dernière vue</div>
-                  <div className="meta-val">{formatDateFr(groupe.last)}</div>
-                </div>
-                <div className="meta-item" style={{ gridColumn: "1 / -1" }}>
-                  <div className="meta-cle">Route</div>
-                  <div className="meta-val mono">{premier?.route || "—"}</div>
-                </div>
-              </div>
+      <div>
+        <div className="drawer-section-titre">Références</div>
+        <div className="refs-liste">
+          {groupe.items.slice(0, 10).map((item) => (
+            <span key={item.id + item.ts} className="ref-chip">
+              ERR-{item.id}
+            </span>
+          ))}
+        </div>
+      </div>
 
-              <div>
-                <div className="drawer-section-titre">Références</div>
-                <div className="refs-liste">
-                  {groupe.items.slice(0, 10).map((item) => (
-                    <span key={item.id + item.ts} className="ref-chip">
-                      ERR-{item.id}
-                    </span>
-                  ))}
-                </div>
-              </div>
+      <div>
+        <div className="drawer-section-titre">Dernier événement (JSON)</div>
+        <pre className="code-json">{JSON.stringify(premier, null, 2)}</pre>
+      </div>
+    </div>
 
-              <div>
-                <div className="drawer-section-titre">Dernier événement (JSON)</div>
-                <pre className="code-json">{JSON.stringify(premier, null, 2)}</pre>
-              </div>
-            </div>
-
-            <div className="drawer-pied">
-              <button
-                type="button"
-                className="btn btn-fantome"
-                onClick={onFermer}
-              >
-                Fermer
-              </button>
-              <button
-                type="button"
-                className="btn btn-espresso"
-                onClick={() => onCopier(premier)}
-              >
-                <Copy size={16} aria-hidden="true" />
-                Copier le rapport
-              </button>
-            </div>
-          </motion.aside>
-        </>
-      )}
-    </AnimatePresence>
+    <div className="drawer-pied">
+      <button
+        type="button"
+        className="btn btn-fantome"
+        onClick={onFermer}
+      >
+        Fermer
+      </button>
+      <button
+        type="button"
+        className="btn btn-espresso"
+        onClick={() => onCopier(premier)}
+      >
+        <Copy size={16} aria-hidden="true" />
+        Copier le rapport
+      </button>
+    </div>
+    </dialog>
   );
 }

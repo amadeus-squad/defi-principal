@@ -24,16 +24,21 @@ import {
 } from "./ui";
 import "./logs-defi.css";
 
+function isLogEntry(entry) {
+  return typeof entry?.id === "string" &&
+    typeof entry.ts === "string" &&
+    Number.isFinite(Date.parse(entry.ts)) &&
+    typeof entry.level === "string" &&
+    typeof entry.component === "string" &&
+    typeof entry.message === "string";
+}
+
 export default function LogsAdmin({ apiBase, homeHref, title }) {
   const config = useLogsDefiConfig();
   const base = normalizeApiBase(apiBase ?? config.apiBase);
   const lienAccueil = homeHref ?? config.homeHref ?? "/";
 
-  const [key, setKey] = useState(
-    typeof sessionStorage !== "undefined"
-      ? sessionStorage.getItem("adminKey") || ""
-      : ""
-  );
+  const [key, setKey] = useState("");
   const [connecte, setConnecte] = useState(false);
   const [chargement, setChargement] = useState(false);
   const [logs, setLogs] = useState([]);
@@ -48,6 +53,7 @@ export default function LogsAdmin({ apiBase, homeHref, title }) {
   const [toast, setToast] = useState(null);
 
   const rechercheRef = useRef(null);
+  const fermerDetail = useCallback(() => setSelected(null), []);
   const toastTimerRef = useRef(null);
 
   const afficherToast = useCallback((texte) => {
@@ -80,18 +86,19 @@ export default function LogsAdmin({ apiBase, homeHref, title }) {
     setMsg("");
     try {
       const r = await fetch(`${base}/logs`, {
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
         headers: { "x-admin-key": key },
       });
       if (!r.ok) {
-        setMsg("Mot de passe incorrect.");
+        setMsg(r.status === 401 || r.status === 403
+          ? "Mot de passe incorrect."
+          : "Impossible de charger le journal.");
         setSecousseLogin((s) => s + 1);
         return;
       }
-      if (typeof sessionStorage !== "undefined") {
-        sessionStorage.setItem("adminKey", key);
-      }
       const data = await r.json();
-      setLogs(Array.isArray(data) ? data : []);
+      setLogs(Array.isArray(data) ? data.filter(isLogEntry) : []);
       setConnecte(true);
     } catch {
       setMsg("Impossible de joindre le serveur.");
@@ -115,16 +122,19 @@ export default function LogsAdmin({ apiBase, homeHref, title }) {
   }, [logs, level, component, q, periode]);
 
   const groups = useMemo(() => {
-    const m = {};
-    filtered.forEach((l) => {
-      const k = `${l.component}|${l.message}`;
-      m[k] ??= { ...l, cle: k, count: 0, first: l.ts, last: l.ts, items: [] };
-      m[k].count++;
-      m[k].items.push(l);
-      if (l.ts < m[k].first) m[k].first = l.ts;
-      if (l.ts > m[k].last) m[k].last = l.ts;
-    });
-    return Object.values(m).sort((a, b) => b.count - a.count);
+    const records = new Map();
+    for (const entry of filtered) {
+      const key = JSON.stringify([entry.component, entry.message]);
+      if (!records.has(key)) {
+        records.set(key, { ...entry, cle: key, count: 0, first: entry.ts, last: entry.ts, items: [] });
+      }
+      const group = records.get(key);
+      group.count++;
+      group.items.push(entry);
+      if (entry.ts < group.first) group.first = entry.ts;
+      if (entry.ts > group.last) group.last = entry.ts;
+    }
+    return [...records.values()].sort((a, b) => b.count - a.count);
   }, [filtered]);
 
   const maxCount = useMemo(
@@ -457,7 +467,7 @@ export default function LogsAdmin({ apiBase, homeHref, title }) {
                 <div className="carte-titre-ligne">
                   <h2 id="titre-tableau">Journal regroupé</h2>
                   <span className="carte-sous-titre">
-                    Cliquez sur une ligne pour ouvrir le détail
+                    Sélectionnez un message pour ouvrir le détail
                   </span>
                 </div>
 
@@ -488,7 +498,6 @@ export default function LogsAdmin({ apiBase, homeHref, title }) {
                             <motion.tr
                               key={g.cle}
                               layout
-                              tabIndex={0}
                               className={selected?.cle === g.cle ? "actif" : ""}
                               initial={{ opacity: 0, y: 8 }}
                               animate={{ opacity: 1, y: 0 }}
@@ -496,13 +505,6 @@ export default function LogsAdmin({ apiBase, homeHref, title }) {
                               transition={{
                                 duration: 0.22,
                                 delay: Math.min(idx * 0.03, 0.24),
-                              }}
-                              onClick={() => setSelected(g)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter" || e.key === " ") {
-                                  e.preventDefault();
-                                  setSelected(g);
-                                }
                               }}
                             >
                               <td>
@@ -522,7 +524,9 @@ export default function LogsAdmin({ apiBase, homeHref, title }) {
                                 </span>
                               </td>
                               <td className="cell-message" title={g.message}>
-                                {g.message}
+                                <button type="button" className="message-action" onClick={() => setSelected(g)}>
+                                  {g.message || "Erreur sans message"}
+                                </button>
                               </td>
                               <td>
                                 <div className="cell-nb">
@@ -560,7 +564,7 @@ export default function LogsAdmin({ apiBase, homeHref, title }) {
 
         <TiroirDetail
           groupe={selected}
-          onFermer={() => setSelected(null)}
+          onFermer={fermerDetail}
           onCopier={copierRapport}
         />
 

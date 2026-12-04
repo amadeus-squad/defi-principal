@@ -1,7 +1,7 @@
 import React from "react";
 import { motion } from "motion/react";
 import { Coffee, RotateCcw } from "lucide-react";
-import { log } from "./logger";
+import { recordDemoFailure } from "./logger";
 import "./logs-defi.css";
 
 export default class LogsErrorBoundary extends React.Component {
@@ -11,11 +11,8 @@ export default class LogsErrorBoundary extends React.Component {
     return { hasError: true };
   }
 
-  componentDidCatch(error, info) {
-    const entry = log("CRITICAL", this.props.name || "ui", error.message, {
-      stack: error.stack + "\n" + (info.componentStack || ""),
-      apiBase: this.props.apiBase,
-    });
+  componentDidCatch() {
+    const entry = recordDemoFailure("panier", this.props.apiBase);
     this.setState({ ref: entry.id });
   }
 

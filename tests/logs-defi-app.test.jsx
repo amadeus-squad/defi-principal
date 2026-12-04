@@ -44,12 +44,21 @@ afterEach(async () => {
 })
 
 test('App routes Landing, /logs, /admin and /logs/admin inside defi-principal', async () => {
+  await Promise.all([
+    import('../src/components/logs-defi/LogsHome'),
+    import('../src/components/logs-defi/LogsAdmin'),
+  ])
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
 
   // Landing on /
   window.history.replaceState(null, '', '/')
   await act(() => root.render(<App />))
   expect(host.querySelector('h1')?.textContent).toBe('Un avenir possible, déplié sur quarante ans.')
+  expect(host.querySelector('a[href="/src/navigation/preview.html#/portail"]')).not.toBeNull()
+  const fetchBefore = window.fetch
+  window.dispatchEvent(new ErrorEvent('error', { message: 'private@example.test' }))
+  expect(window.fetch).toBe(fetchBefore)
+  expect(fetchBefore).not.toHaveBeenCalled()
 
   // /logs route
   await act(() => root.unmount())

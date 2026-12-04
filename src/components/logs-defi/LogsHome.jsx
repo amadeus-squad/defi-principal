@@ -10,15 +10,14 @@ import {
   Sparkles,
 } from "lucide-react";
 import LogsErrorBoundary from "./ErrorBoundary";
-import { normalizeApiBase } from "./logger";
+import { normalizeApiBase, recordDemoFailure } from "./logger";
 import { TasseCafe, Toast, useLogsDefiConfig } from "./ui";
 import "./logs-defi.css";
 
 function Panier({ onDeclencher }) {
   const [crash, setCrash] = useState(false);
   if (crash) {
-    const article = undefined;
-    return <p>{article.prix}</p>; // erreur de rendu volontaire
+    throw new Error("Échec simulé du rendu du panier");
   }
   return (
     <button
@@ -71,14 +70,24 @@ export default function LogsHome({
     timerRef.current = setTimeout(() => setToast(null), 3200);
   }
 
-  function declencher500() {
-    notifierErreur("Erreur 500 envoyée au journal");
-    fetch(`${base}/boom`).catch(() => {});
+  async function declencher500() {
+    notifierErreur("Simulation d’une erreur HTTP");
+    try {
+      const response = await fetch(`${base}/boom`, {
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      });
+      if (!response.ok) recordDemoFailure("http", base, response.status);
+    } catch {
+      recordDemoFailure("network", base);
+    }
   }
 
   function declencherPromesse() {
-    notifierErreur("Promesse rejetée envoyée au journal");
-    Promise.reject(new Error("Paiement refusé (promesse rejetée)"));
+    notifierErreur("Simulation d’un rejet de promesse");
+    void Promise.reject(new Error("Rejet simulé")).catch(() =>
+      recordDemoFailure("promise", base)
+    );
   }
 
   return (
@@ -122,8 +131,8 @@ export default function LogsHome({
 
               <p className="hero-intro">
                 Un comptoir d&apos;essai pour faire déborder votre application en toute
-                tranquillité : déclenchez des pannes réelles côté navigateur ou
-                serveur, puis inspectez-les à chaud dans la console.
+                tranquillité. Les boutons déclenchent des pannes simulées et
+                envoient leurs diagnostics à la console du défi.
               </p>
 
               <div className="hero-actions">
@@ -193,7 +202,7 @@ export default function LogsHome({
                   </p>
                 </div>
                 <div className="carte-pied">
-                  <LogsErrorBoundary name="panier" apiBase={base}>
+                  <LogsErrorBoundary apiBase={base}>
                     <Panier
                       onDeclencher={() =>
                         notifierErreur("Erreur de rendu envoyée au journal")

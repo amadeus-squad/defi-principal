@@ -1,20 +1,14 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { Root } from 'react-dom/client'
 import { MotionGlobalConfig } from 'motion/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import {
-  LogsAdmin,
-  LogsDefiProvider,
-  LogsErrorBoundary,
-  LogsHome,
-  VERSION,
-  installLogHandlers,
-  log,
-} from '../src/components/logs-defi'
+import LogsAdmin from '../src/components/logs-defi/LogsAdmin'
+import LogsErrorBoundary from '../src/components/logs-defi/ErrorBoundary'
+import LogsHome from '../src/components/logs-defi/LogsHome'
+import { LogsDefiProvider } from '../src/components/logs-defi/ui'
 
-let root: Root
-let host: HTMLDivElement
+let root
+let host
 
 function stubObservers() {
   vi.stubGlobal(
@@ -42,6 +36,8 @@ function stubObservers() {
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  HTMLDialogElement.prototype.showModal = function () { this.open = true }
+  HTMLDialogElement.prototype.close = function () { this.open = false }
   MotionGlobalConfig.skipAnimations = true
   stubObservers()
   sessionStorage.clear()
@@ -56,71 +52,18 @@ afterEach(async () => {
   host.remove()
   window.history.replaceState(null, '', '/')
   vi.restoreAllMocks()
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'close')
   vi.unstubAllGlobals()
 })
 
-function button(label: string) {
+function button(label) {
   const match = [...host.querySelectorAll('button')].find((node) =>
     node.textContent?.includes(label),
   )
   expect(match, `button ${label}`).toBeDefined()
-  return match as HTMLButtonElement
+  return match
 }
-
-test('log posts an entry and installLogHandlers captures window errors, rejections and failed fetches', async () => {
-  vi.resetModules()
-  const fetchMock = vi.fn().mockImplementation((url: string) => {
-    if (url === '/obs/fail') return Promise.resolve({ ok: false, status: 503 })
-    if (url === '/obs/down') return Promise.reject(new Error('offline'))
-    return Promise.resolve({ ok: true, status: 200 })
-  })
-  vi.stubGlobal('fetch', fetchMock)
-
-  const mod = await import('../src/components/logs-defi')
-  expect(mod.VERSION).toBe(VERSION)
-  const entry = mod.log('ERROR', 'api', 'Echec test', {
-    apiBase: '/custom/api/',
-    requestId: 'req-1',
-  })
-  expect(entry.level).toBe('ERROR')
-  expect(entry.component).toBe('api')
-  expect(entry.message).toBe('Echec test')
-  expect(fetchMock).toHaveBeenCalledWith(
-    '/custom/api/log',
-    expect.objectContaining({ method: 'POST', keepalive: true }),
-  )
-
-  mod.installLogHandlers({ apiBase: '/obs/' })
-  // Second call is idempotent
-  mod.installLogHandlers({ apiBase: '/obs' })
-
-  await window.fetch('/obs/ok')
-  await window.fetch('/obs/fail')
-  await expect(window.fetch('/obs/down')).rejects.toThrow('offline')
-
-  window.dispatchEvent(
-    new ErrorEvent('error', {
-      message: 'Boom global',
-      error: new Error('Boom global'),
-    }),
-  )
-  const rejectionEvent = new Event('unhandledrejection') as PromiseRejectionEvent & {
-    reason: Error
-  }
-  Object.defineProperty(rejectionEvent, 'reason', { value: new Error('Rejet global') })
-  window.dispatchEvent(rejectionEvent)
-
-  const logPayloads = fetchMock.mock.calls
-    .filter(([url]) => url === '/obs/log')
-    .map(([, init]) => JSON.parse(init.body as string))
-
-  expect(logPayloads.some((p) => p.component === 'api' && p.status === 503)).toBe(true)
-  expect(
-    logPayloads.some((p) => p.level === 'CRITICAL' && String(p.message).includes('Réseau injoignable')),
-  ).toBe(true)
-  expect(logPayloads.some((p) => p.component === 'global' && p.message === 'Boom global')).toBe(true)
-  expect(logPayloads.some((p) => p.component === 'promise' && p.message === 'Rejet global')).toBe(true)
-})
 
 test('LogsErrorBoundary catches render errors in inline and fullPage modes', async () => {
   const fetchMock = vi.fn().mockResolvedValue({ ok: true })
@@ -129,13 +72,13 @@ test('LogsErrorBoundary catches render errors in inline and fullPage modes', asy
 
   let shouldCrash = true
   function Flaky() {
-    if (shouldCrash) throw new Error('Crash test')
+    if (shouldCrash) throw new Error('private@example.test?key=secret')
     return <p>Tout va bien</p>
   }
 
   await act(() =>
     root.render(
-      <LogsErrorBoundary name="panier" apiBase="/api" fullPage>
+      <LogsErrorBoundary apiBase="/api" fullPage>
         <Flaky />
       </LogsErrorBoundary>,
     ),
@@ -144,13 +87,26 @@ test('LogsErrorBoundary catches render errors in inline and fullPage modes', asy
   expect(host.querySelector('.logs-defi')).not.toBeNull()
   expect(host.textContent).toContain('Oups, cette partie a renversé son café.')
   expect(host.querySelector('.erreur-cafe-ref')?.textContent).toMatch(/^ERR-/)
+  const [endpoint, request] = fetchMock.mock.calls[0]
+  expect(endpoint).toBe('/api/log')
+  expect(request).toMatchObject({ method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer' })
+  expect(JSON.parse(request.body)).toEqual({
+    id: expect.any(String),
+    ts: expect.any(String),
+    level: 'CRITICAL',
+    component: 'panier',
+    message: 'Échec simulé du rendu du panier',
+    route: '/logs',
+    version: '1.0.0',
+  })
+
 
   shouldCrash = false
   await act(() => button('Réessayer').click())
   expect(host.textContent).toContain('Tout va bien')
 })
 
-test('LogsHome triggers render crash, HTTP 500 and unhandled promise rejection', async () => {
+test('LogsHome reports only explicit demo failures', async () => {
   vi.useFakeTimers()
   const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 500 })
   vi.stubGlobal('fetch', fetchMock)
@@ -166,6 +122,7 @@ test('LogsHome triggers render crash, HTTP 500 and unhandled promise rejection',
 
   expect(host.querySelector('h1')?.textContent).toContain('Un café, deux sucres, trois erreurs.')
   expect(host.querySelector('.postit-nb')?.textContent).toBe('0')
+  expect(fetchMock).not.toHaveBeenCalled()
 
   const buttons = [...host.querySelectorAll('button')].filter((b) =>
     b.textContent?.includes('Renverser'),
@@ -180,17 +137,25 @@ test('LogsHome triggers render crash, HTTP 500 and unhandled promise rejection',
   // 2. HTTP 500
   await act(() => buttons[1].click())
   expect(host.querySelector('.postit-nb')?.textContent).toBe('2')
-  expect(fetchMock).toHaveBeenCalledWith('/api/boom')
+  expect(fetchMock).toHaveBeenCalledWith('/api/boom', expect.objectContaining({ credentials: 'omit' }))
+  expect(fetchMock).toHaveBeenCalledWith('/api/log', expect.objectContaining({
+    body: expect.stringContaining('"status":500'),
+  }))
 
-  // 3. Unhandled promise rejection (spy Promise.reject so Vitest runner stays clean)
-  const rejectSpy = vi
-    .spyOn(Promise, 'reject')
-    .mockImplementation(() => Promise.resolve())
+  // 3. Rejection is handled locally and recorded without an exception payload.
   await act(() => buttons[2].click())
-  expect(rejectSpy).toHaveBeenCalledWith(expect.any(Error))
-  expect(host.querySelector('.postit-nb')?.textContent).toBe('3')
+  expect(fetchMock).toHaveBeenCalledWith('/api/log', expect.objectContaining({
+    body: expect.stringContaining('"component":"promise"'),
+  }))
+  fetchMock.mockRejectedValueOnce(new Error('private@example.test?key=secret'))
+  await act(() => buttons[1].click())
+  expect(fetchMock).toHaveBeenCalledWith('/api/log', expect.objectContaining({
+    body: expect.stringContaining('Serveur de simulation injoignable'),
+  }))
+  expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('private@example.test')
+  expect(host.querySelector('.postit-nb')?.textContent).toBe('4')
   expect(host.querySelector('.toast')?.textContent).toContain(
-    'Promesse rejetée envoyée au journal',
+    'Simulation d’une erreur HTTP',
   )
 
   await act(() => {
@@ -206,6 +171,8 @@ test('LogsAdmin authenticates, filters, opens detail drawer, copies and exports 
   const old = new Date(now.getTime() - 48 * 3600 * 1000).toISOString()
 
   const sampleLogs = [
+    null,
+    { id: 'invalid-ts', ts: 'yesterday', level: 'CRITICAL', component: 'db', message: 'Invalid record' },
     {
       id: 'a1b2c3',
       ts: h1,
@@ -244,8 +211,8 @@ test('LogsAdmin authenticates, filters, opens detail drawer, copies and exports 
     },
   ]
 
-  const fetchMock = vi.fn().mockImplementation((_url: string, init?: RequestInit) => {
-    const headers = init?.headers as Record<string, string> | undefined
+  const fetchMock = vi.fn().mockImplementation((_url, init) => {
+    const headers = init?.headers
     if (headers?.['x-admin-key'] === 'secret') {
       return Promise.resolve({ ok: true, json: () => Promise.resolve(sampleLogs) })
     }
@@ -267,9 +234,9 @@ test('LogsAdmin authenticates, filters, opens detail drawer, copies and exports 
     ),
   )
 
-  function setInputValue(selector: string, value: string) {
-    const el = host.querySelector(selector) as HTMLInputElement
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+  function setInputValue(selector, value) {
+    const el = host.querySelector(selector)
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
     setter.call(el, value)
     el.dispatchEvent(new Event('input', { bubbles: true }))
   }
@@ -294,7 +261,7 @@ test('LogsAdmin authenticates, filters, opens detail drawer, copies and exports 
   await vi.waitFor(() => {
     expect(host.querySelector('h1')?.textContent).toBe('Console test')
   })
-  expect(sessionStorage.getItem('adminKey')).toBe('secret')
+  expect(sessionStorage.getItem('adminKey')).toBeNull()
   expect(host.querySelectorAll('tbody tr')).toHaveLength(2)
 
   // Period filter -> Tout shows the 48h old log too
@@ -312,7 +279,7 @@ test('LogsAdmin authenticates, filters, opens detail drawer, copies and exports 
   })
 
   // Component select
-  const select = host.querySelector('#filtre-composant') as HTMLSelectElement
+  const select = host.querySelector('#filtre-composant')
   await act(() => {
     select.value = 'api'
     select.dispatchEvent(new Event('change', { bubbles: true }))
@@ -332,7 +299,7 @@ test('LogsAdmin authenticates, filters, opens detail drawer, copies and exports 
   await act(() => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '/' }))
   })
-  const searchInput = host.querySelector('#recherche-logs') as HTMLInputElement
+  const searchInput = host.querySelector('#recherche-logs')
   expect(document.activeElement).toBe(searchInput)
   await act(() => {
     setInputValue('#recherche-logs', 'ERR-a1b2c3')
@@ -341,14 +308,16 @@ test('LogsAdmin authenticates, filters, opens detail drawer, copies and exports 
     expect(host.querySelectorAll('tbody tr')).toHaveLength(1)
   })
 
-  // Open detail drawer via row click, copy report, close with Escape
-  await act(() => host.querySelector('tbody tr')!.dispatchEvent(new MouseEvent('click', { bubbles: true })))
-  expect(host.querySelector('[role="dialog"]')).not.toBeNull()
+  // The message button opens the native modal and receives focus back on close.
+  const opener = host.querySelector('.message-action')
+  opener.focus()
+  await act(() => opener.click())
+  const drawer = host.querySelector('dialog')
+  expect(drawer.open).toBe(true)
   await act(() => button('Copier le rapport').click())
   expect(writeText).toHaveBeenCalled()
-  await act(() => {
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-  })
+  await act(() => { drawer.dispatchEvent(new Event('cancel', { cancelable: true })) })
+  expect(document.activeElement).toBe(opener)
 
   // Export JSON & PDF
   await act(() => button('Exporter JSON').click())
@@ -357,7 +326,4 @@ test('LogsAdmin authenticates, filters, opens detail drawer, copies and exports 
   expect(revokeObjectURL).toHaveBeenCalledTimes(2)
   expect(anchorClick).toHaveBeenCalledTimes(2)
 
-  // Ensure imported references stay typed
-  expect(typeof installLogHandlers).toBe('function')
-  expect(typeof log).toBe('function')
 })
