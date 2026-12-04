@@ -405,7 +405,10 @@ function infoPanel(item: RoomItem, index: number, onSelect?: (id: string) => voi
   status.append(ring(), item.status)
   const foot = element('div', 'foot')
   if (onSelect) {
-    cta.addEventListener('click', () => onSelect(item.id))
+    cta.addEventListener('click', () => {
+      cta.focus({ preventScroll: true })
+      onSelect(item.id)
+    })
     foot.append(cta)
   }
   foot.append(status)

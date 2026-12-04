@@ -15,11 +15,13 @@ export function Room({
   mode,
   onBack,
   onSelect,
+  onOpenBook,
 }: Readonly<Omit<ComponentProps<MuseumScreens['Room']>, 'onSelect'> & { onSelect?: (id: string) => void }>) {
   const title = useMemo(
     () => navigationGroups(filter.kind, achievements).find(({ value }) => value === filter.value)?.label ?? filter.value,
     [filter.kind, filter.value, achievements],
   )
+  const recordAction = onOpenBook ? 'Ouvrir le livre' : 'Ouvrir la fiche'
   const items = useMemo(() => achievements.map((item): RoomItem => {
     const prospective = item.kind === 'prospective'
     return {
@@ -34,14 +36,15 @@ export function Room({
       domain: categoryLabels[item.category],
       summary: item.summary,
       impact: item.story.humanImpact,
-      cta: 'Ouvrir la fiche',
+      cta: recordAction,
       status: prospective ? 'Prospectif' : 'Archivé',
       image: item.image.src,
     }
-  }), [achievements])
-  const select = useRef(onSelect)
-  useEffect(() => { select.current = onSelect }, [onSelect])
-  const canSelect = onSelect !== undefined
+  }), [achievements, recordAction])
+  const openRecord = onOpenBook ?? onSelect
+  const select = useRef(openRecord)
+  useEffect(() => { select.current = openRecord }, [openRecord])
+  const canSelect = openRecord !== undefined
   const stage = useRef<HTMLDivElement>(null)
   const room = useRef<MountedSphereRoom>(undefined)
   const [live, setLive] = useState(false)
@@ -90,7 +93,7 @@ export function Room({
         <ul className="museum-room__fallback">
           {achievements.map(({ id, title, summary }) => (
             <li key={id}>
-              <h2>{onSelect ? <button type="button" onClick={() => onSelect(id)}>{title}</button> : title}</h2>
+              <h2>{openRecord ? <button type="button" onClick={() => openRecord(id)}>{title}</button> : title}</h2>
               <p>{summary}</p>
             </li>
           ))}

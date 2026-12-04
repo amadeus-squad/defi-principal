@@ -58,6 +58,7 @@ export interface MuseumScreens {
     filter: MuseumFilter
     mode: RenderMode
     onBack(): void
+    onOpenBook?(id: string): void
   }>
   List: ComponentType<ExhibitionScreenProps & { onBack?(): void }>
   Ending: ComponentType<{ mode: RenderMode; returning: boolean; onReturnComplete(): void }>

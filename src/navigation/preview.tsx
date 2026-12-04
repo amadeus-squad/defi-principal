@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import type { ComponentProps } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { sampleAchievements } from '../app/fixtures'
@@ -7,6 +8,7 @@ import { Gate } from '../scenes/gate/Gate'
 import { Discovery } from '../scenes/gate/Discovery'
 import { ArchiveMap } from '../scenes/map/ArchiveMap'
 import { Room } from '../scenes/room/Room'
+import { MuseumDetails } from '../ui/detail/MuseumDetails'
 import { groupValues } from './groups'
 
 function PreviewDiscovery() {
@@ -44,18 +46,45 @@ function PreviewMap() {
 function PreviewRoom() {
   const { filtre, valeur } = useParams()
   const navigate = useNavigate()
+  const achievements = useMemo(() => {
+    if (!isFilterKind(filtre) || !valeur) return []
+    return sampleAchievements.filter((achievement) => groupValues(filtre, achievement).includes(valeur))
+  }, [filtre, valeur])
+
   if (!isFilterKind(filtre) || !valeur) return <Navigate to={mapPath('annee')} replace />
-  const filter = { kind: filtre, value: valeur }
-  const achievements = sampleAchievements.filter((achievement) => groupValues(filtre, achievement).includes(valeur))
   if (achievements.length === 0) return <Navigate to={mapPath(filtre)} replace />
 
   return (
-    <Room
-      filter={filter}
+    <PreviewRoomContent
+      key={roomPath({ kind: filtre, value: valeur })}
+      filter={{ kind: filtre, value: valeur }}
       achievements={achievements}
-      mode="full"
       onBack={() => navigate(mapPath(filtre))}
     />
+  )
+}
+
+function PreviewRoomContent(props: Readonly<Pick<ComponentProps<typeof Room>, 'filter' | 'achievements' | 'onBack'>>) {
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [restoredIds, setRestoredIds] = useState<ReadonlySet<string>>(() => new Set())
+  const selected = sampleAchievements.find(({ id }) => id === selectedId)
+
+  return (
+    <>
+      <Room {...props} mode="full" onOpenBook={setSelectedId} />
+      {selected && (
+        <MuseumDetails
+          achievement={selected}
+          mode="book"
+          restored={restoredIds.has(selected.id)}
+          onRestore={() => setRestoredIds((alreadyRestored) => new Set(alreadyRestored).add(selected.id))}
+          onClose={() => setSelectedId(null)}
+          onOpenBook={() => setSelectedId(selected.id)}
+          onSelectRelated={setSelectedId}
+          relatedCatalogue={sampleAchievements}
+        />
+      )}
+    </>
   )
 }
 

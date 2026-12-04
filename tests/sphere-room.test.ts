@@ -381,7 +381,9 @@ test('the panel selects the prospective card, and Enter or the close button togg
   expect(info.className).toBe('info pros')
   expect(info.textContent).toContain('Résumé du scénario')
   expect(info.textContent).toContain('Impact humain projeté')
-  info.querySelector<HTMLButtonElement>('.btn')!.click()
+  const open = info.querySelector<HTMLButtonElement>('.btn')!
+  open.click()
+  expect(document.activeElement).toBe(open)
   expect(onSelect).toHaveBeenCalledWith(ROOM_ITEMS[2].id)
 
   key('Enter')

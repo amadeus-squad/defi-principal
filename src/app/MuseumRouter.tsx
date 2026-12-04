@@ -126,6 +126,7 @@ function RoomRoute({ catalogue, screens: { Room, List }, store }: MuseumRouterPr
       achievements={achievements}
       mode={mode}
       onSelect={onSelect}
+      onOpenBook={store.getState().openBook}
       onBack={onBack}
     />
   )

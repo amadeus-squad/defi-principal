@@ -23,6 +23,8 @@ async function visit(hash: string) {
 
 beforeEach(async () => {
   vi.resetModules()
+  HTMLDialogElement.prototype.showModal = function showModal() { this.open = true }
+  HTMLDialogElement.prototype.close = function close() { this.open = false }
   vi.useFakeTimers()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   window.history.replaceState(null, '', '/')
@@ -34,6 +36,8 @@ beforeEach(async () => {
 afterEach(() => {
   document.body.innerHTML = ''
   vi.useRealTimers()
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'close')
   vi.unstubAllGlobals()
 })
 
@@ -62,6 +66,30 @@ test('the preview walks from the gate through 2046 to an archive room and back',
   await act(() => button('Retour à la carte').click())
   expect(window.location.hash).toBe('#/carte/annee')
   expect(heading()).toBe('Chronologie')
+})
+
+test('opening the selected archive shows its book and closing returns focus to the room', async () => {
+  await visit('#/salle/annee/2018')
+  const opener = button('Balise orbitale')
+  opener.focus()
+  await act(() => opener.click())
+
+  const book = document.querySelector<HTMLDialogElement>('dialog[open]')!
+  expect(book.dataset.mode).toBe('book')
+  expect(book.querySelector('h2')?.textContent).toBe('Balise orbitale')
+  expect(document.activeElement).toBe(book.querySelector('h2'))
+  await act(() => button('Suivant').click())
+  expect(book.textContent).toContain('Chapitre 02 / 04')
+  await act(() => button('Restaurer le souvenir').click())
+  expect(book.textContent).toContain('Souvenir restauré')
+  await act(() => button('Fermer le livre').click())
+  expect(document.querySelector('dialog')).toBeNull()
+  expect(document.activeElement).toBe(opener)
+
+  await act(() => opener.click())
+  expect(document.querySelector('dialog')?.textContent).toContain('Souvenir restauré')
+  await act(() => window.document.querySelector('dialog')?.dispatchEvent(new Event('cancel', { cancelable: true })))
+  expect(document.querySelector('dialog')).toBeNull()
 })
 
 test('country rooms are named in French', async () => {
