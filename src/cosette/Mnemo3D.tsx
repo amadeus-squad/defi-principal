@@ -13,7 +13,7 @@ import { bodyMaterial, makeHalos, makeUniforms, outlineMaterial, updateGlow } fr
  * Reduced motion: clips hold one frame, only a slow breathing stays. Off screen: the extra layers stop.
  */
 const MODEL_URL = `${import.meta.env.BASE_URL}mnemo/mnemo.glb`;
-const DRACO_URL = `${import.meta.env.BASE_URL}draco/`; // local decoder copied from three/examples (no CDN)
+const DRACO_URL = `${import.meta.env.BASE_URL}draco/`; // three.js's own decoder, served by scripts/draco-decoder.js (no CDN)
 const LOOPS: ReadonlySet<MnemoClip> = new Set(["idle", "talk", "think", "point", "celebrate", "sleep"]);
 /** one frame per clip to hold when motion is reduced (fraction of the clip) */
 const STILL_AT: Partial<Record<MnemoClip, number>> = { celebrate: 0.25, point: 0, talk: 0.1 };

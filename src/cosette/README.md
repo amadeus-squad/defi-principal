@@ -41,4 +41,4 @@ Sans réglage, ou si un fichier ne se charge pas, Cosette reste muette, sans err
 | `useMnemoStore.ts`, `playerBus.ts`, `places.ts`, `world.ts` | état, position du joueur, lieux du monde |
 | `public/mnemo/mnemo.glb` | Cosette 3D (Blender, Draco) ; sources dans `cosette3d/` |
 | `public/mnemo/voice/` | voix de Cosette (Qwen3-TTS, générée à l'avance, une émotion par réplique) |
-| `public/draco/` | décodeur Draco local (copié de `three/examples`) |
+| `/draco/` | décodeur Draco de `three` (`node_modules`), servi en dev et copié dans `dist/` par `scripts/draco-decoder.js` |
