@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
 import type { MuseumScreens } from '../../app/screens'
+import { JourneyCosette } from '../../cosette/JourneyCosette'
 import { NavigationHeading } from '../../navigation/NavigationHeading'
 import { SceneCanvas } from './SceneCanvas'
 import { gateEntry } from './gateEntry'
@@ -44,6 +45,7 @@ export function Gate({ mode, onExplore }: ComponentProps<MuseumScreens['Gate']>)
           enterAt={entry?.moveCamera ? entry.startedAt : undefined}
         />
       )}
+      <JourneyCosette stage="gate" textOnly={mode === 'text'} />
       <div className="museum-gate__content">
         <NavigationHeading title="Où suis-je ?" />
         <button

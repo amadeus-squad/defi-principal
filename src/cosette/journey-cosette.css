@@ -1,0 +1,34 @@
+.journey-cosette {
+  position: fixed;
+  z-index: 5;
+  inset-inline-end: clamp(0.75rem, 4vw, 4rem);
+  inset-block-end: clamp(0.75rem, 5vh, 4rem);
+  inline-size: clamp(7.5rem, 20vw, 15rem);
+  margin: 0;
+  color: #fff3dc;
+  text-align: center;
+  pointer-events: none;
+}
+
+.journey-cosette__model {
+  aspect-ratio: 1;
+}
+
+.journey-cosette figcaption {
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.5rem;
+  background: #1a1713;
+  font: 0.78rem/1.35 system-ui, sans-serif;
+}
+
+.journey-cosette figcaption span {
+  display: block;
+  margin-block-start: 0.2rem;
+}
+
+.journey-finish {
+  position: fixed;
+  z-index: 6;
+  inset-inline-end: 1rem;
+  inset-block-start: 4.5rem;
+}
