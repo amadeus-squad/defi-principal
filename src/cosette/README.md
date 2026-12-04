@@ -1,0 +1,33 @@
+# Cosette 3D
+
+Cosette, gardienne des souvenirs, est la mascotte du défi « Faire revenir une mascotte d'antan » (CESI Arras).
+Elle a été mise au point dans le dépôt `amadeus-squad/context-mascot`, dans un monde de test emprunté (ecctrl, pmndrs).
+Ce monde de test n'est pas repris ici : seule la mascotte l'est, prête à rejoindre le monde du projet principal.
+
+## Voir Cosette seule
+
+```sh
+npm run dev
+```
+
+Ouvrir `/src/cosette/viewer.html`. Paramètres : `?clip=idle|talk|think|point|celebrate|sleep|wake|appear|disappear`,
+`&progress=0.6` (lueur du cœur et de l'anneau), `&move=1` (inertie de la cape), `&reduced=1` (mouvement réduit).
+
+## La placer dans une scène
+
+1. Dans le `<Canvas>` R3F de la scène : `<MnemoCompanion />`. À côté du canvas : `<MnemoHud />` (bulle, voix, boutons).
+2. À chaque image, donner la position du joueur : `playerBus.update(position, up, "walk", delta)`.
+3. Remplir `world.ts` avec les lieux du nouveau monde : souvenirs à retrouver, lieux commentés, cachette.
+
+## Fichiers
+
+| Fichier | Rôle |
+| --- | --- |
+| `Mnemo3D.tsx`, `mnemoLook.ts` | modèle, 9 animations, rendu toon, contour, halos (3 draw calls) |
+| `MnemoCompanion.tsx`, `useFlight.ts` | vol devant le joueur, acrobaties, réactions, souvenirs |
+| `MnemoHud.tsx`, `mnemo.css` | bulle, boutons Parler / Muette / Vue, texte `aria-live` |
+| `lines.ts`, `lines.fr.json`, `voice-parts.json`, `voice.ts` | répliques, émotions, voix |
+| `useMnemoStore.ts`, `playerBus.ts`, `places.ts`, `world.ts` | état, position du joueur, lieux du monde |
+| `public/mnemo/mnemo.glb` | Cosette 3D (Blender, Draco) ; sources dans `cosette3d/` |
+| `public/mnemo/voice/` | voix (ElevenLabs, voix « Jessica », modèle `eleven_v3`) |
+| `public/draco/` | décodeur Draco local (copié de `three/examples`) |
