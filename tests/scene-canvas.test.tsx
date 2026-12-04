@@ -13,7 +13,7 @@ const scenes = vi.hoisted(() => ({
   mountScene: vi.fn(),
 }))
 
-vi.mock('../src/scenes/gate/GateCosette', () => ({ default: () => <canvas data-cosette-model /> }))
+vi.mock('../src/cosette/JourneyModel', () => ({ default: () => <canvas data-cosette-model /> }))
 vi.mock('../src/scenes/gate/portalScene', () => ({ mountScene: scenes.mountScene }))
 vi.mock('../src/scenes/gate/revealScene', () => ({ mountScene: scenes.mountScene }))
 

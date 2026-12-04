@@ -1,25 +1,12 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
-import type { ComponentProps, ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { ComponentProps } from 'react'
 import type { MuseumScreens } from '../../app/screens'
+import { JourneyCosette } from '../../cosette/JourneyCosette'
 import { NavigationHeading } from '../../navigation/NavigationHeading'
 import { SceneCanvas } from './SceneCanvas'
 import { gateEntry } from './gateEntry'
 import '../../navigation/navigation.css'
 import './gate.css'
-
-const GateCosette = lazy(() => import('./GateCosette'))
-
-class CosetteCanvasBoundary extends Component<Readonly<{ children: ReactNode }>, { failed: boolean }> {
-  state = { failed: false }
-
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-
-  render() {
-    return this.state.failed ? null : this.props.children
-  }
-}
 
 const loadPortal = () => import('./portalScene')
 const staticFadeDelayMs = 325
@@ -58,16 +45,7 @@ export function Gate({ mode, onExplore }: ComponentProps<MuseumScreens['Gate']>)
           enterAt={entry?.moveCamera ? entry.startedAt : undefined}
         />
       )}
-      <figure className="museum-gate__cosette">
-        {mode !== 'text' && typeof WebGL2RenderingContext !== 'undefined' && (
-          <div className="museum-gate__cosette-model" aria-hidden="true">
-            <CosetteCanvasBoundary>
-              <Suspense fallback={null}><GateCosette /></Suspense>
-            </CosetteCanvasBoundary>
-          </div>
-        )}
-        <figcaption>Cosette, gardienne des souvenirs</figcaption>
-      </figure>
+      <JourneyCosette stage="gate" textOnly={mode === 'text'} />
       <div className="museum-gate__content">
         <NavigationHeading title="Où suis-je ?" />
         <button

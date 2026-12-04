@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { ComponentProps } from 'react'
 import { createRoot } from 'react-dom/client'
-import { HashRouter, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { HashRouter, Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { sampleAchievements } from '../app/fixtures'
 import { isFilterKind, mapPath, paths, roomPath } from '../app/paths'
 import { Gate } from '../scenes/gate/Gate'
@@ -10,6 +10,8 @@ import { ArchiveMap } from '../scenes/map/ArchiveMap'
 import { Room } from '../scenes/room/Room'
 import { MuseumDetails } from '../ui/detail/MuseumDetails'
 import { groupValues } from './groups'
+import { JourneyCosette } from '../cosette/JourneyCosette'
+import { Ending } from '../scenes/end/Ending'
 
 function PreviewDiscovery() {
   const navigate = useNavigate()
@@ -17,13 +19,16 @@ function PreviewDiscovery() {
   const openArchives = () => navigate(mapPath('annee'))
 
   return (
-    <Discovery
-      mode="full"
-      revealing={revealing}
-      onStartRevelation={() => setRevealing(true)}
-      onRevealFuture={openArchives}
-      onSkip={openArchives}
-    />
+    <>
+      <Discovery
+        mode="full"
+        revealing={revealing}
+        onStartRevelation={() => setRevealing(true)}
+        onRevealFuture={openArchives}
+        onSkip={openArchives}
+      />
+      <JourneyCosette stage="discovery" />
+    </>
   )
 }
 
@@ -34,12 +39,15 @@ function PreviewMap() {
   const kind = filtre
 
   return (
-    <ArchiveMap
-      kind={kind}
-      mode="full"
-      achievements={sampleAchievements}
-      onOpenGroup={(value) => navigate(roomPath({ kind, value }))}
-    />
+    <>
+      <ArchiveMap
+        kind={kind}
+        mode="full"
+        achievements={sampleAchievements}
+        onOpenGroup={(value) => navigate(roomPath({ kind, value }))}
+      />
+      <JourneyCosette stage="map" />
+    </>
   )
 }
 
@@ -72,6 +80,10 @@ function PreviewRoomContent(props: Readonly<Pick<ComponentProps<typeof Room>, 'f
   return (
     <>
       <Room {...props} mode="full" onOpenBook={setSelectedId} />
+      <JourneyCosette stage={!selected && restoredIds.size > 0 ? 'restored' : 'room'} />
+      {restoredIds.size > 0 && (
+        <Link className="museum-nav__action journey-finish" to={paths.end}>Terminer la visite</Link>
+      )}
       {selected && (
         <MuseumDetails
           achievement={selected}
@@ -88,6 +100,16 @@ function PreviewRoomContent(props: Readonly<Pick<ComponentProps<typeof Room>, 'f
   )
 }
 
+function PreviewEnding() {
+  const [returning, setReturning] = useState(true)
+  return (
+    <>
+      <Ending mode="full" returning={returning} onReturnComplete={() => setReturning(false)} />
+      <JourneyCosette stage={returning ? 'returning' : 'end'} />
+    </>
+  )
+}
+
 function Preview() {
   const navigate = useNavigate()
 
@@ -97,6 +119,7 @@ function Preview() {
       <Route path={paths.discovery} element={<PreviewDiscovery />} />
       <Route path={paths.map} element={<PreviewMap />} />
       <Route path={paths.room} element={<PreviewRoom />} />
+      <Route path={paths.end} element={<PreviewEnding />} />
       {/* The website root is the landing page; the preview opens on the portal. */}
       <Route path="*" element={<Navigate to={paths.gate} replace />} />
     </Routes>
