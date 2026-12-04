@@ -179,7 +179,7 @@ export function ArchiveMap({
   )
 }
 
-function YearRuler({ groups, selected }: { groups: readonly NavigationGroup[]; selected?: string }) {
+function YearRuler({ groups, selected }: Readonly<{ groups: readonly NavigationGroup[]; selected?: string }>) {
   const years = new Set(groups.map(({ value }) => value))
   const ticks = []
   for (let year = 2006; year <= 2046; year++) {
@@ -197,11 +197,11 @@ function GroupButton({
   group,
   pressed,
   onSelect,
-}: {
+}: Readonly<{
   group: NavigationGroup
   pressed: boolean
   onSelect(value: string): void
-}) {
+}>) {
   const { label, total, prospective, value } = group
   const count = total === 0 ? 'Aucune exposition' : exhibitionCount(total)
 
