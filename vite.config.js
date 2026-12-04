@@ -4,6 +4,15 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      // The landing page links to the navigation preview until the screens are wired into the router.
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        navigation: fileURLToPath(new URL('./src/navigation/preview.html', import.meta.url)),
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     alias: {

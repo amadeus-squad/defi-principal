@@ -119,12 +119,15 @@ export function mountCursorScene(
   }
 
   function handleClick(event: MouseEvent) {
-    if (!interactive || !onClick) return
+    // Only clicks on the scene itself pick objects; buttons and dialogs above it do not.
+    if (!interactive || !onClick || !host.contains(event.target as Node)) return
     const bounds = host.getBoundingClientRect()
     if (!bounds.width || !bounds.height) return
     const x = MathUtils.clamp((event.clientX - bounds.left) / bounds.width * 2 - 1, -1, 1)
     const y = MathUtils.clamp(1 - (event.clientY - bounds.top) / bounds.height * 2, -1, 1)
     onClick(new Vector2(x, y), camera)
+    // A still scene (reduced motion) has no loop, so draw what the click changed.
+    requestDraw()
   }
 
   function centerCamera() {

@@ -18,17 +18,7 @@ import {
 } from 'three'
 import type { PerspectiveCamera } from 'three'
 import { mountCursorScene } from './cursorScene'
-
-interface DiscoveryCard {
-  image: string
-  title: string
-  year: number
-  future: boolean
-  domain: string
-  countries: string
-  brief: string
-  impact: string
-}
+import type { DiscoveryCard } from './SceneCanvas'
 
 const CARD_DATA: DiscoveryCard[] = [
   { image: '/images/discovery/image1.jpg', title: 'Alambic solaire modulaire', year: 2027, future: true, domain: 'Énergie', countries: 'FR · SN', brief: 'Un distillateur solaire simple à réparer, pensé pour produire de l’eau potable avec des matériaux locaux.', impact: 'Pourrait réduire la dépendance aux sources d’eau non traitées dans les zones isolées.' },
@@ -53,6 +43,28 @@ const view = {
   mobileFov: 65,
   far: 400,
   look: { pitch: -0.38, yawRange: 0.16, pitchRange: 0.07 },
+}
+
+/** Builds a card caption from text nodes so archive data is never parsed as HTML. */
+function cardLabel(data: DiscoveryCard) {
+  const el = document.createElement('div')
+  el.className = data.future ? 'museum-discovery__label future' : 'museum-discovery__label'
+  const meta = document.createElement('div')
+  meta.className = 'meta'
+  const dot = document.createElement('span')
+  dot.className = 'dot'
+  const status = document.createElement('span')
+  status.textContent = data.future ? 'Scénario prospectif' : 'Historique'
+  const year = document.createElement('span')
+  year.className = 'year'
+  year.style.cssText = 'opacity:0;transition:opacity .5s,transform .5s;transform:translateY(4px);display:inline-block'
+  year.textContent = String(data.year)
+  meta.append(dot, year, status)
+  const title = document.createElement('div')
+  title.className = 'title'
+  title.textContent = data.title
+  el.append(meta, title)
+  return el
 }
 
 function seeded(seed: number) {
@@ -232,6 +244,21 @@ export function mountScene(
     }
     window.addEventListener('museum:discovery-finale', onFinale)
 
+    /** Pins a card's caption under its lower-left corner, in screen pixels. */
+    function placeLabel(card: CardEntry, camera: PerspectiveCamera, scale: number) {
+      tmp.set(card.mesh.position.x - 1.7, card.mesh.position.y - 1.15 - 0.15, card.z).project(camera)
+      const sx = (tmp.x * 0.5 + 0.5) * host.clientWidth
+      const sy = (-tmp.y * 0.5 + 0.5) * host.clientHeight
+      card.el.style.transform = `translate(${sx}px,${sy}px) scale(${scale})`
+    }
+
+    /** The front-most card under `ndc`, if any. */
+    function cardAt(ndc: Vector2, camera: PerspectiveCamera) {
+      raycaster.setFromCamera(ndc, camera)
+      const [hit] = raycaster.intersectObjects(cards.map((c) => c.mesh))
+      return cards.find((c) => c.mesh === hit?.object) ?? null
+    }
+
     function spawnCards(seconds: number) {
       revealed = true
       scene.remove(orb)
@@ -257,9 +284,7 @@ export function mountScene(
         mesh.position.set(0, 5.5, -12)
         scene.add(mesh)
 
-        const el = document.createElement('div')
-        el.className = 'museum-discovery__label future'
-        el.innerHTML = `<div class="meta"><span class="dot"></span><span class="year" style="opacity:0;transition:opacity .5s,transform .5s;transform:translateY(4px);display:inline-block">${data.year}</span><span>Scénario prospectif</span></div><div class="title">${data.title}</div>`
+        const el = cardLabel(data)
         labels.append(el)
         const yearEl = el.querySelector('.year') as HTMLElement
 
@@ -288,12 +313,7 @@ export function mountScene(
           c.el.style.opacity = '0.88'
           c.yearEl.style.opacity = '1'
           c.yearEl.style.transform = 'none'
-          if (camRef) {
-            tmp.set(c.mesh.position.x - 1.7, c.mesh.position.y - 1.15 - 0.15, c.z).project(camRef)
-            const sx = (tmp.x * 0.5 + 0.5) * host.clientWidth
-            const sy = (-tmp.y * 0.5 + 0.5) * host.clientHeight
-            c.el.style.transform = `translate(${sx}px,${sy}px) scale(1)`
-          }
+          if (camRef) placeLabel(c, camRef, 1)
         })
         yearsShown = cards.length
         sequenceReadyFired = true
@@ -370,30 +390,22 @@ export function mountScene(
           c.mesh.scale.setScalar(c.hover)
           c.mesh.material.opacity = Math.min(1, Math.max(0, (seconds - c.born) / 1.2)) * (c === hovered ? 1 : 0.88)
 
-          tmp.set(c.mesh.position.x - 1.7, c.mesh.position.y - 1.15 - 0.15, c.z).project(camera)
-          const sx = (tmp.x * 0.5 + 0.5) * host.clientWidth
-          const sy = (-tmp.y * 0.5 + 0.5) * host.clientHeight
-          const scale = Math.min(1.2, 11 / dist)
-          c.el.style.transform = `translate(${sx}px,${sy}px) scale(${scale})`
+          placeLabel(c, camera, Math.min(1.2, 11 / dist))
           c.el.style.opacity = String(c.mesh.material.opacity)
         }
 
-        raycaster.setFromCamera(pointer, camera)
-        const hits = raycaster.intersectObjects(cards.map((c) => c.mesh))
-        const hitCard = hits.length > 0 ? cards.find((c) => c.mesh === hits[0].object) ?? null : null
-        hovered = !paused ? hitCard : null
+        hovered = paused ? null : cardAt(pointer, camera)
         host.style.cursor = hovered ? 'pointer' : ''
       },
       onClick(ndc: Vector2, camera: PerspectiveCamera) {
         camRef = camera
-        raycaster.setFromCamera(ndc, camera)
         if (!revealed) {
+          raycaster.setFromCamera(ndc, camera)
           if (raycaster.intersectObject(orb).length > 0) spawnCards(performance.now() / 1000)
           return
         }
         if (paused || finaleStarted) return
-        const hits = raycaster.intersectObjects(cards.map((c) => c.mesh))
-        const hitCard = hits.length > 0 ? cards.find((c) => c.mesh === hits[0].object) ?? null : null
+        const hitCard = cardAt(ndc, camera)
         if (hitCard) {
           paused = true
           hovered = null
