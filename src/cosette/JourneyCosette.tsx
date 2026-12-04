@@ -1,9 +1,12 @@
 import { Component, lazy, Suspense, useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { LINES } from './lines'
+import { speak, stopVoice, voiceBase } from './voice'
 import type { MnemoClip } from './useMnemoStore'
 import './journey-cosette.css'
 
 const JourneyModel = lazy(() => import('./JourneyModel'))
+const journeyVoiceBase = voiceBase() ?? `${import.meta.env.BASE_URL}mnemo/voice/`
 
 const journey = {
   landing: { clips: ['appear', 'talk'], progress: 0.15, line: 'Bienvenue au musée ! Sélectionne « Plonger dans le musée » pour rejoindre le portail.' },
@@ -17,6 +20,17 @@ const journey = {
 } as const satisfies Record<string, { clips: readonly MnemoClip[]; progress: number; line: string }>
 
 export type JourneyStage = keyof typeof journey
+
+const journeyVoice = {
+  landing: LINES.hello,
+  gate: LINES.hello,
+  discovery: LINES.howto,
+  map: LINES.howto,
+  room: LINES.place('nearMemory'),
+  restored: LINES.done,
+  returning: LINES.done,
+  end: LINES.all,
+} satisfies Record<JourneyStage, (typeof LINES)['hello']>
 
 class CosetteCanvasBoundary extends Component<Readonly<{ children: ReactNode }>, { failed: boolean }> {
   state = { failed: false }
@@ -37,6 +51,8 @@ export function JourneyCosette({ stage, hint, textOnly = false }: Readonly<{
 }>) {
   const { clips, progress, line } = journey[stage]
   const model = useRef<HTMLDivElement>(null)
+  const voice = journeyVoice[stage]
+  useEffect(() => stopVoice, [stage])
 
   useEffect(() => {
     const surface = model.current
@@ -68,6 +84,13 @@ export function JourneyCosette({ stage, hint, textOnly = false }: Readonly<{
       <figcaption>
         <strong>Cosette, gardienne des souvenirs</strong>
         <span role="status">{hint ?? line}</span>
+        <button
+          type="button"
+          className="journey-cosette__listen"
+          onClick={() => speak(voice.voice ?? [], journeyVoiceBase)}
+        >
+          Écouter Cosette
+        </button>
       </figcaption>
     </figure>
   )
