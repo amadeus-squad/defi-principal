@@ -115,6 +115,7 @@ test('walks through the narrative, ignores empty groups and restores progress', 
   ))
 
   await click('Explorer')
+  await click('Explorer le portail')
   await click('Découvrir')
   expect(store.getState().phase).toBe('revelation')
   await click('Révéler 2046')

@@ -38,7 +38,8 @@ function LandingRoute({ screens: { Landing }, store }: MuseumRouterProps) {
   const mode = useStore(store, ({ prefs }) => prefs.renderMode)
   useLayoutEffect(() => store.getState().visitGate(), [store])
 
-  return <Landing mode={mode} onExplore={() => navigate(paths.discovery)} />
+  // The landing page introduces the museum; its call to action opens the portal.
+  return <Landing mode={mode} onExplore={() => navigate(paths.gate)} />
 }
 
 function GateRoute({ screens: { Gate }, store }: MuseumRouterProps) {
