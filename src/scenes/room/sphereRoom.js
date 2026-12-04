@@ -539,7 +539,7 @@ export function mountSphereRoom(container, options = {}) {
     el.querySelector('.close').addEventListener('click', closePopup);
     el.querySelector('.btn').addEventListener('click', () => {
       console.log('[popup] CTA clicked:', item.title);
-      window.dispatchEvent(new CustomEvent('card-cta', { detail: { index: i, item } }));
+      window.dispatchEvent(new CustomEvent('card-cta', { detail: { index: i, item: { ...item, image: imageUrls[i] } } }));
     });
     // let the panel scroll without triggering route navigation
     el.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
