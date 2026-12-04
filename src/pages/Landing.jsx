@@ -53,6 +53,7 @@ export default function Landing({ onEnter = '/src/navigation/preview.html#/' }) 
       c.width = r.width * d
       c.height = r.height * d
       const x = c.getContext('2d')
+      if (!x) return
       const k = c.width / 1100
       let s = 7
       const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647
