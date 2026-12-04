@@ -489,3 +489,21 @@
   from { opacity: 0; transform: translateY(12px); filter: blur(4px); }
   to { opacity: 1; transform: none; filter: blur(0); }
 }
+
+/* Cosette presence on discovery */
+.museum-discovery__cosette {
+  position: absolute;
+  right: max(1rem, 3vw);
+  bottom: max(5.5rem, 10vh);
+  width: min(220px, 28vw);
+  height: min(280px, 36vw);
+  z-index: 4;
+  pointer-events: none;
+}
+.museum-discovery__cosette canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+@media (max-width: 640px) {
+  .museum-discovery__cosette { width: 140px; height: 180px; right: 0.5rem; bottom: 5rem; }
+}
