@@ -20,7 +20,8 @@ const catalogue: MuseumCatalogue = {
 }
 
 const screens: MuseumScreens = {
-  Gate: ({ onExplore }) => <button onClick={onExplore}>Explorer</button>,
+  Landing: ({ onExplore }) => <button onClick={onExplore}>Explorer</button>,
+  Gate: ({ onExplore }) => <button onClick={onExplore}>Explorer le portail</button>,
   Discovery: ({ revealing, onStartRevelation, onRevealFuture, onSkip }) => (
     <>
       <button onClick={onStartRevelation}>Découvrir</button>

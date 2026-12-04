@@ -4,6 +4,7 @@ import { HashRouter, Link, Navigate, Route, Routes, useNavigate, useParams } fro
 import { sampleAchievements } from '../app/fixtures'
 import { isFilterKind, mapPath, paths, roomPath } from '../app/paths'
 import { Gate } from '../scenes/gate/Gate'
+import { Landing } from '../scenes/gate/Landing'
 import { Discovery } from '../scenes/gate/Discovery'
 import { ArchiveMap } from '../scenes/map/ArchiveMap'
 import { navigationGroups } from './groups'
@@ -65,11 +66,12 @@ function Preview() {
 
   return (
     <Routes>
+      <Route path={paths.landing} element={<Landing mode="full" onExplore={() => navigate(paths.discovery)} />} />
       <Route path={paths.gate} element={<Gate mode="full" onExplore={() => navigate(paths.discovery)} />} />
       <Route path={paths.discovery} element={<PreviewDiscovery />} />
       <Route path={paths.map} element={<PreviewMap />} />
       <Route path={paths.room} element={<PreviewRoom />} />
-      <Route path="*" element={<Navigate to={paths.gate} replace />} />
+      <Route path="*" element={<Navigate to={paths.landing} replace />} />
     </Routes>
   )
 }

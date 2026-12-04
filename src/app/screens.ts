@@ -39,6 +39,7 @@ export interface MuseumDetailsProps {
 }
 
 export interface MuseumScreens {
+  Landing: ComponentType<{ mode: RenderMode; onExplore(): void }>
   Gate: ComponentType<{ mode: RenderMode; onExplore(): void }>
   Discovery: ComponentType<{
     mode: RenderMode

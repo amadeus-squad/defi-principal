@@ -2,7 +2,8 @@ import { filterKinds } from './contracts'
 import type { FilterKind, MuseumFilter } from './contracts'
 
 export const paths = {
-  gate: '/',
+  landing: '/',
+  gate: '/portail',
   discovery: '/discovery',
   map: '/carte/:filtre',
   room: '/salle/:filtre/:valeur',
