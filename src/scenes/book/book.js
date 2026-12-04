@@ -520,15 +520,14 @@ export function mountBook(container, options = {}) {
     };
   }
 
-  function problemPage(n) {
+  function impactPage(n) {
     return {
       side: 'L',
       draw(ctx) {
-        chrome(ctx, { side: 'L', n, label: 'PLATE 02 / 07 · THE PROBLEM' });
-        kicker(ctx, 'CHAPTER 02 OF 04 · THE PROBLEM', 300);
-        const y = heading(ctx, 'Beyond the Wires', 372);
+        chrome(ctx, { side: 'L', n, label: `PLATE 02 · ${year}` });
+        kicker(ctx, `${kind} · IMPACT`, 300);
+        const y = heading(ctx, 'Impact', 372);
         body(ctx, PROBLEM, y + 52, C.body);
-        lineage(ctx, 990);
       },
     };
   }
@@ -677,7 +676,7 @@ export function mountBook(container, options = {}) {
     return {
       side: 'L',
       draw(ctx) {
-        chrome(ctx, { side: 'L', n: 13, label: 'END OF RECORD', right: year });
+        chrome(ctx, { side: 'L', n: 5, label: 'END OF RECORD', right: year });
         kicker(ctx, title.toUpperCase().slice(0, 40), 380);
         typed(ctx, 'THE END', X, 540, f(300, 110), 0, C.ink);
         typed(ctx, kind, X, 610, f(400, 18), 3, C.muted);
@@ -691,12 +690,8 @@ export function mountBook(container, options = {}) {
   function makeSides() {
     return [
       [coverPage(), introPage(1)],
-      [figurePage(FIGURES[0], 2, 0), problemPage(3)],
-      [quotePage(4), featurePage(FEATURES[0], 0, 5, 'L')],
-      [featurePage(FEATURES[1], 1, 6, 'R'), featurePage(FEATURES[2], 2, 7, 'L')],
-      [figurePage(FIGURES[1], 8, 2), finalPage(9)],
-      [summaryPage(10), numbersPage(11)],
-      [sourcesPage(12), backCoverPage()],
+      [figurePage(FIGURES[0], 2, 0), impactPage(3)],
+      [figurePage(FIGURES[1], 4, 1), backCoverPage()],
     ];
   }
 
