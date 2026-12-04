@@ -53,10 +53,14 @@ test('the preview walks from the gate through 2046 to an archive room and back',
   await act(() => button('2018').click())
   await act(() => button('Entrer dans la salle 2018').click())
   expect(window.location.hash).toBe('#/salle/annee/2018')
+  // The sphere room keeps its name for screen readers and a labelled way back.
   expect(heading()).toBe('2018')
-  expect(document.body.textContent).toContain('Salle de démonstration du lot Navigation.')
+  expect(document.activeElement?.tagName).toBe('H1')
+  expect(document.querySelector('.museum-room__fallback')?.textContent).toContain('Balise orbitale')
+  expect(document.querySelector('.museum-room__fallback')?.textContent).not.toContain('Atelier de l’eau')
 
-  await act(() => document.querySelector<HTMLAnchorElement>('a[href="#/carte/annee"]')!.click())
+  await act(() => button('Retour à la carte').click())
+  expect(window.location.hash).toBe('#/carte/annee')
   expect(heading()).toBe('Chronologie')
 })
 

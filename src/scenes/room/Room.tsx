@@ -1,21 +1,106 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
 import type { MuseumScreens } from '../../app/screens'
-// @ts-expect-error sphere room is a JS module
-import { mountSphereRoom } from './sphereRoom.js'
+import { NavigationHeading } from '../../navigation/NavigationHeading'
+import { navigationGroups } from '../../navigation/groups'
+import { categoryLabels, countryName, interfaceLabels as labels } from '../../i18n/fr/interface'
+import type { MountedSphereRoom, RoomItem } from './sphereRoom'
 import './room.css'
 
+const loadRoom = () => import('./sphereRoom')
+
 export function Room({
+  filter,
+  achievements,
+  mode,
   onBack,
-}: ComponentProps<MuseumScreens['Room']>) {
-  const ref = useRef<HTMLDivElement>(null)
+  onSelect,
+}: Readonly<Omit<ComponentProps<MuseumScreens['Room']>, 'onSelect'> & { onSelect?: (id: string) => void }>) {
+  const title = useMemo(
+    () => navigationGroups(filter.kind, achievements).find(({ value }) => value === filter.value)?.label ?? filter.value,
+    [filter.kind, filter.value, achievements],
+  )
+  const items = useMemo(() => achievements.map((item): RoomItem => {
+    const prospective = item.kind === 'prospective'
+    return {
+      id: item.id,
+      year: String(item.year),
+      kind: item.kind,
+      label: prospective ? labels.prospective : labels.historical,
+      extra: item.lepine ? labels.lepine : undefined,
+      title: item.title,
+      popupTag: prospective ? `${labels.prospective} (non vérifié)` : labels.historical,
+      countries: item.countries.map(countryName).join(' · '),
+      domain: categoryLabels[item.category],
+      summary: item.summary,
+      impact: item.story.humanImpact,
+      cta: 'Ouvrir la fiche',
+      status: prospective ? 'Prospectif' : 'Archivé',
+      image: item.image.src,
+    }
+  }), [achievements])
+  const select = useRef(onSelect)
+  useEffect(() => { select.current = onSelect }, [onSelect])
+  const canSelect = onSelect !== undefined
+  const stage = useRef<HTMLDivElement>(null)
+  const room = useRef<MountedSphereRoom>(undefined)
+  const [live, setLive] = useState(false)
+  const [freeView, setFreeView] = useState(false)
 
   useEffect(() => {
-    const host = ref.current
-    if (!host) return
-    const dispose = mountSphereRoom(host, { onBack })
-    return () => dispose?.()
-  }, [onBack])
+    const host = stage.current
+    if (!host || mode === 'text' || typeof WebGL2RenderingContext === 'undefined') return
 
-  return <div ref={ref} className="museum-room" />
+    let active = true
+    void loadRoom().then(({ mountSphereRoom }) => {
+      if (!active) return
+      room.current = mountSphereRoom(host, {
+        interactive: mode === 'full',
+        items,
+        onSelect: canSelect ? (id) => select.current?.(id) : undefined,
+      })
+      setLive(room.current !== undefined)
+    }).catch(() => {
+      // Without WebGL the room keeps its name and its way back.
+    })
+
+    return () => {
+      active = false
+      room.current?.dispose()
+      room.current = undefined
+      setLive(false)
+      setFreeView(false)
+    }
+  }, [mode, items, canSelect])
+
+  function toggleView() {
+    const next = !freeView
+    room.current?.setFreeView(next)
+    setFreeView(next)
+  }
+
+  return (
+    <main className="museum-room" data-mode={mode}>
+      <div ref={stage} className="museum-room__stage" />
+      <NavigationHeading title={title} className="museum-room__title" />
+      <button type="button" className="museum-room__back" onClick={onBack}>
+        <span aria-hidden="true">← </span>{labels.backToMap}
+      </button>
+      {!live && (
+        <ul className="museum-room__fallback">
+          {achievements.map(({ id, title, summary }) => (
+            <li key={id}>
+              <h2>{onSelect ? <button type="button" onClick={() => onSelect(id)}>{title}</button> : title}</h2>
+              <p>{summary}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {live && mode === 'full' && (
+        <button type="button" className="museum-room__view" aria-pressed={freeView} onClick={toggleView}>
+          Vue libre
+        </button>
+      )}
+    </main>
+  )
 }

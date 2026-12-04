@@ -1,5 +1,5 @@
 import { MathUtils, PerspectiveCamera, Vector2, WebGLRenderer } from 'three'
-import type { Scene } from 'three'
+import type { Scene, ToneMapping } from 'three'
 
 interface SceneView {
   height: number
@@ -14,6 +14,8 @@ interface SceneView {
    * toward the pointer (yaw/pitch in radians).
    */
   look?: { pitch: number; yawRange: number; pitchRange: number }
+  /** Tone mapping for scenes lit with physical lights. */
+  toneMapping?: ToneMapping
 }
 
 const POINTER_X = 0.31
@@ -53,6 +55,7 @@ export function mountCursorScene(
 
   const renderer = new WebGLRenderer({ canvas, context, antialias: true })
   const { scene, view, entrance, animate, onClick, beforeRender, dispose, resize: resizeScene } = createScene(requestDraw)
+  if (view.toneMapping !== undefined) renderer.toneMapping = view.toneMapping
   const camera = new PerspectiveCamera(view.desktopFov, 1, 0.1, view.far ?? 60)
   camera.rotation.order = 'YXZ'
   const target = new Vector2()

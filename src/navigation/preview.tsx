@@ -7,7 +7,7 @@ import { Gate } from '../scenes/gate/Gate'
 import { Discovery } from '../scenes/gate/Discovery'
 import { ArchiveMap } from '../scenes/map/ArchiveMap'
 import { Room } from '../scenes/room/Room'
-import { navigationGroups } from './groups'
+import { groupValues } from './groups'
 
 function PreviewDiscovery() {
   const navigate = useNavigate()
@@ -46,16 +46,14 @@ function PreviewRoom() {
   const navigate = useNavigate()
   if (!isFilterKind(filtre) || !valeur) return <Navigate to={mapPath('annee')} replace />
   const filter = { kind: filtre, value: valeur }
-  const group = navigationGroups(filtre, sampleAchievements)
-    .find(({ value, total }) => value === valeur && total > 0)
-  if (!group) return <Navigate to={mapPath(filtre)} replace />
+  const achievements = sampleAchievements.filter((achievement) => groupValues(filtre, achievement).includes(valeur))
+  if (achievements.length === 0) return <Navigate to={mapPath(filtre)} replace />
 
   return (
     <Room
       filter={filter}
-      achievements={sampleAchievements}
+      achievements={achievements}
       mode="full"
-      onSelect={() => {}}
       onBack={() => navigate(mapPath(filtre))}
     />
   )
