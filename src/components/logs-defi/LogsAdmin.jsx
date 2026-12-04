@@ -275,7 +275,6 @@ export default function LogsAdmin({ apiBase, homeHref, title }) {
                     placeholder="••••••••••••"
                     value={key}
                     onChange={(e) => setKey(e.target.value)}
-                    autoFocus
                   />
                 </div>
 
