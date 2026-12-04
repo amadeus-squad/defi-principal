@@ -13,6 +13,7 @@ const scenes = vi.hoisted(() => ({
   mountScene: vi.fn(),
 }))
 
+vi.mock('../src/scenes/gate/GateCosette', () => ({ default: () => <canvas data-cosette-model /> }))
 vi.mock('../src/scenes/gate/portalScene', () => ({ mountScene: scenes.mountScene }))
 vi.mock('../src/scenes/gate/revealScene', () => ({ mountScene: scenes.mountScene }))
 
@@ -332,4 +333,15 @@ test('clicking the blue orb opens the maps, and leaving the discovery stops list
   await act(() => root.render(null))
   window.dispatchEvent(new Event('museum:discovery-go-maps'))
   expect(props.onRevealFuture).toHaveBeenCalledOnce()
+})
+
+test('Cosette appears at the gate, with an introduction even without WebGL', async () => {
+  await act(() => root.render(<Gate mode="full" onExplore={vi.fn()} />))
+  await vi.waitFor(() => expect(host.querySelector('[data-cosette-model]')).not.toBeNull())
+  expect(host.querySelector('figcaption')?.textContent).toContain('Cosette')
+
+  vi.stubGlobal('WebGL2RenderingContext', undefined)
+  await act(() => root.render(<Gate mode="text" onExplore={vi.fn()} />))
+  expect(host.querySelector('[data-cosette-model]')).toBeNull()
+  expect(host.querySelector('figcaption')?.textContent).toContain('Cosette')
 })

@@ -45,6 +45,7 @@ test('the preview walks from the gate through 2046 to an archive room and back',
   // The website root is the landing page, so the preview opens straight on the portal.
   expect(window.location.hash).toBe('#/portail')
   expect(heading()).toBe('Où suis-je ?')
+  expect(document.querySelector('figcaption')?.textContent).toContain('Cosette')
   await act(() => button('Explorer').click())
   await act(() => vi.runAllTimers())
   expect(window.location.hash).toBe('#/discovery')
