@@ -38,7 +38,7 @@ function LandingRoute({ screens: { Landing }, store }: MuseumRouterProps) {
   const mode = useStore(store, ({ prefs }) => prefs.renderMode)
   useLayoutEffect(() => store.getState().visitGate(), [store])
 
-  return <Landing mode={mode} onExplore={() => navigate(paths.discovery)} />
+  return <Landing mode={mode} onExplore={() => navigate(paths.gate)} />
 }
 
 function GateRoute({ screens: { Gate }, store }: MuseumRouterProps) {
