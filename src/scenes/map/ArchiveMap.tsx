@@ -10,6 +10,7 @@ import { navigationGroups } from '../../navigation/groups'
 import type { NavigationGroup } from '../../navigation/groups'
 import type { MapExhibit, MountedMap } from './futuristicMapScene'
 import './map.css'
+import { withCoffee } from '../../loading/withCoffee'
 
 const mapNames: Record<FilterKind, string> = {
   annee: 'Temps',
@@ -35,7 +36,7 @@ const hints: Record<FilterKind, string> = {
 const PRESENT = 2026
 const ARROW_STEPS: Partial<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
-const loadScene = () => import('./futuristicMapScene')
+const loadScene = () => withCoffee(import('./futuristicMapScene'), 'map')
 
 function scenarios(count: number) {
   return count === 1 ? '1 scénario prospectif' : `${count} scénarios prospectifs`

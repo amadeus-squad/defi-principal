@@ -84,7 +84,7 @@ test('discovery reveals 2046 on entry and opens archives on request', async () =
   await act(() => root.render(<Intro />))
   expect(start).toHaveBeenCalledOnce()
   expect(document.activeElement?.textContent).toBe('2046')
-  expect(host.querySelectorAll('button')).toHaveLength(1)
+  expect(host.querySelectorAll('.museum-discovery__actions button')).toHaveLength(1)
   await act(() => button('Accéder aux archives').click())
   expect(reveal).toHaveBeenCalledOnce()
 })

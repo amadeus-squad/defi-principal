@@ -7,8 +7,9 @@ import { categoryLabels, countryName, interfaceLabels as labels } from '../../i1
 import { Book, type BookItem } from '../book/Book'
 import type { MountedSphereRoom, RoomItem } from './sphereRoom'
 import './room.css'
+import { withCoffee } from '../../loading/withCoffee'
 
-const loadRoom = () => import('./sphereRoom')
+const loadRoom = () => withCoffee(import('./sphereRoom'), 'room')
 
 export function Room({
   filter,

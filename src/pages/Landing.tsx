@@ -181,7 +181,11 @@ export default function Landing({ onExplore, onEnter = '/src/navigation/preview.
             <div className="tiny" style={{ color: 'var(--teal)' }}>Horizon prospectif · calque translucide</div>
             <h1>Un avenir possible, déplié sur quarante ans.</h1>
             <p className="lead">Un musée de 20 inventions, de 2007 à 2046 : 12 réelles, 8 plausibles.</p>
-            <a className="cta" href={onEnter} onClick={enter}>Visiter l’archive</a><a className="ghost" href="#temps">Voir la frise</a>
+            <div className="hero-actions">
+              <a className="cta" href={onEnter} onClick={enter}>Visiter l’archive</a>
+              <a className="ghost" href="#temps">Voir la frise</a>
+              <a className="cta doc-agent" href="https://doc-agent-chi.vercel.app/">DocAgent</a>
+            </div>
           </div>
           <div className="big" aria-label="2046">2046</div>
         </div>

@@ -45,6 +45,7 @@ test('the preview walks from the gate through 2046 to an archive room and back',
   // The website root is the landing page, so the preview opens straight on the portal.
   expect(window.location.hash).toBe('#/portail')
   expect(heading()).toBe('Où suis-je ?')
+  expect(document.querySelector('figcaption')?.textContent).toContain('Cosette')
   await act(() => button('Explorer').click())
   await act(() => vi.runAllTimers())
   expect(window.location.hash).toBe('#/discovery')
@@ -114,4 +115,36 @@ test('unknown filters, empty rooms and stray paths are redirected', async () => 
   await visit('#/nulle-part')
   expect(window.location.hash).toBe('#/portail')
   expect(heading()).toBe('Où suis-je ?')
+})
+
+test('Cosette accompanies the archive visit through the return to 2026', async () => {
+  await visit('#/discovery')
+  expect(document.querySelector('figcaption')?.textContent).toContain('« Accéder aux archives »')
+  await visit('#/carte/annee')
+  expect(document.querySelector('figcaption')?.textContent).toContain('« Entrer dans la salle »')
+  await visit('#/salle/annee/2018')
+  expect(document.querySelector('figcaption')?.textContent).toContain('« Restaurer le souvenir »')
+  await act(() => button('Balise orbitale').click())
+  await act(() => button('Restaurer le souvenir').click())
+  await act(() => button('Fermer le livre').click())
+  expect(document.querySelector('figcaption')?.textContent).toContain('« Terminer la visite »')
+  const finish = document.querySelector<HTMLAnchorElement>('a[href="#/fin"]')!
+  await act(() => finish.click())
+  expect(heading()).toBe('Retour vers 2026')
+  await act(() => button('Arriver en 2026').click())
+  expect(heading()).toBe('Bienvenue en 2026')
+  expect(document.querySelector('figcaption')?.textContent).toContain('À bientôt')
+})
+
+test('Cosette is present on the timeline and after entering the 2012 room', async () => {
+  await visit('#/carte/annee')
+  expect(heading()).toBe('Chronologie')
+  expect(document.querySelector('.journey-cosette[data-stage="map"]')?.textContent).toContain('Cosette')
+
+  const year = document.querySelector<HTMLButtonElement>('button[data-value="2012"]')!
+  await act(() => year.click())
+  await act(() => button('Entrer dans la salle 2012').click())
+  expect(window.location.hash).toBe('#/salle/annee/2012')
+  expect(heading()).toBe('2012')
+  expect(document.querySelector('.journey-cosette[data-stage="room"]')?.textContent).toContain('« Restaurer le souvenir »')
 })

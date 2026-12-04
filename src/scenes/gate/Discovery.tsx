@@ -1,3 +1,4 @@
+import { JourneyCosette } from '../../cosette/JourneyCosette'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
 import type { MuseumScreens } from '../../app/screens'
@@ -6,8 +7,9 @@ import { SceneCanvas, type DiscoveryCard } from './SceneCanvas'
 import { CosettePresence } from './Cosette'
 import '../../navigation/navigation.css'
 import './gate.css'
+import { withCoffee } from '../../loading/withCoffee'
 
-const loadReveal = () => import('./revealScene')
+const loadReveal = () => withCoffee(import('./revealScene'), 'reveal')
 
 const FINALE_TEXT = 'Aujourd’hui 10/11/2046'
 
@@ -145,6 +147,8 @@ export function Discovery({
           {finale ? FINALE_TEXT : status}
         </p>
       </div>
+
+      <JourneyCosette stage="discovery" lineId={`discovery-${step}`} textOnly={mode === 'text'} />
 
       {finale && (
         <div className="museum-discovery__finale">
