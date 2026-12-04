@@ -1,3 +1,5 @@
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
 import { afterEach, expect, test, vi } from 'vitest'
 
 afterEach(() => {
@@ -52,4 +54,34 @@ test('any other value keeps her silent', async () => {
   speak(['hello'])
   expect(speaking()).toBe(false)
   expect(SilentAudio.srcs).toEqual([])
+})
+
+test('the museum hint plays on request and stops when the hint changes', async () => {
+  const { speaking } = await voiceWith({ VITE_COSETTE_VOICE: 'on', VITE_COSETTE_VOICE_URL: '' })
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const { JourneyCosette } = await import('../src/cosette/JourneyCosette')
+  const host = document.createElement('div')
+  const root = createRoot(host)
+
+  try {
+    await act(() => root.render(createElement(JourneyCosette, {
+      stage: 'discovery', lineId: 'discovery-reveal', textOnly: true,
+    })))
+    expect(host.querySelector('[role="status"]')?.textContent).toContain('« Interagir »')
+    expect(SilentAudio.srcs).toEqual([])
+    host.querySelector('button')!.click()
+    expect(speaking()).toBe(true)
+    expect(SilentAudio.srcs).toEqual(['/mnemo/voice/journey.discovery-reveal.ogg'])
+
+    await act(() => root.render(createElement(JourneyCosette, {
+      stage: 'discovery', lineId: 'discovery-skip', textOnly: true,
+    })))
+    expect(speaking()).toBe(false)
+    expect(host.querySelector('[role="status"]')?.textContent).toContain('« Passer »')
+    host.querySelector('button')!.click()
+    expect(SilentAudio.srcs.at(-1)).toBe('/mnemo/voice/journey.discovery-skip.ogg')
+  } finally {
+    await act(() => root.unmount())
+  }
+  expect(speaking()).toBe(false)
 })
