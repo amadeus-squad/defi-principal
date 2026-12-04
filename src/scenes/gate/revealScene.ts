@@ -279,7 +279,7 @@ export function mountScene(
           vy: (Math.random() - 0.5) * 0.03,
           phase: Math.random() * Math.PI * 2,
           hover: 1,
-          born: seconds + index * 0.85,
+          born: seconds + index * 0.35,
         }
       })
 
@@ -331,7 +331,7 @@ export function mountScene(
         }
 
         const tanH = Math.tan((camera.fov * Math.PI / 180) / 2)
-        const allAppeared = cards.length > 0 && cards.every((c) => seconds - c.born > 1.2)
+        const allAppeared = cards.length > 0 && cards.every((c) => seconds - c.born > 0.6)
 
         if (allAppeared && yearsShown < cards.length) {
           if (nextYearAt === 0) nextYearAt = seconds + 0.35
@@ -372,7 +372,7 @@ export function mountScene(
           const target = c === hovered ? 1.06 : 1
           c.hover += (target - c.hover) * 0.15
           c.mesh.scale.setScalar(c.hover)
-          c.mesh.material.opacity = Math.min(1, Math.max(0, (seconds - c.born) / 1.2)) * (c === hovered ? 1 : 0.88)
+          c.mesh.material.opacity = Math.min(1, Math.max(0, (seconds - c.born) / 0.6)) * (c === hovered ? 1 : 0.88)
 
           tmp.set(c.mesh.position.x - 1.7, c.mesh.position.y - 1.15 - 0.15, c.z).project(camera)
           const sx = (tmp.x * 0.5 + 0.5) * host.clientWidth
