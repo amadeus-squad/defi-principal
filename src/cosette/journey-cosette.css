@@ -1,8 +1,9 @@
 .journey-cosette {
+  --cosette-lift: 1.25rem;
   position: fixed;
   z-index: 5;
   inset-inline-end: clamp(0.75rem, 4vw, 4rem);
-  inset-block-end: clamp(0.75rem, 5vh, 4rem);
+  inset-block-end: calc(clamp(0.75rem, 5vh, 4rem) + var(--cosette-lift));
   inline-size: clamp(7.5rem, 20vw, 15rem);
   margin: 0;
   color: #fff3dc;
@@ -12,13 +13,13 @@
 
 .journey-cosette[data-stage='map'] {
   z-index: 31;
-  inset-block-end: calc(7rem + env(safe-area-inset-bottom, 0px));
+  inset-block-end: calc(7rem + var(--cosette-lift) + env(safe-area-inset-bottom, 0px));
 }
 
 .journey-cosette[data-stage='room'],
 .journey-cosette[data-stage='restored'] {
   z-index: 21;
-  inset-block-end: calc(4rem + env(safe-area-inset-bottom, 0px));
+  inset-block-end: calc(4rem + var(--cosette-lift) + env(safe-area-inset-bottom, 0px));
 }
 
 .journey-cosette__model {
@@ -46,6 +47,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .journey-cosette__model {
+    translate: var(--cosette-pointer-x, 0) var(--cosette-pointer-y, 0);
+    transition: translate 200ms ease-out;
     animation: cosette-arrival 3.2s ease-in-out both;
   }
 }

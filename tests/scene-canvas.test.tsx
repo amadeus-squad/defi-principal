@@ -343,6 +343,11 @@ test('Cosette appears at the gate, with an introduction even without WebGL', asy
   await vi.waitFor(() => expect(host.querySelector('[data-cosette-model]')).not.toBeNull())
   expect(host.querySelector('figcaption')?.textContent).toContain('Cosette')
 
+  const model = host.querySelector<HTMLElement>('.journey-cosette__model')!
+  window.dispatchEvent(new MouseEvent('pointermove', { clientX: window.innerWidth, clientY: 0 }))
+  expect(model.style.getPropertyValue('--cosette-pointer-x')).toBe('24px')
+  expect(model.style.getPropertyValue('--cosette-pointer-y')).toBe('-14px')
+
   vi.stubGlobal('WebGL2RenderingContext', undefined)
   await act(() => root.render(<Gate mode="text" onExplore={vi.fn()} />))
   expect(host.querySelector('[data-cosette-model]')).toBeNull()
