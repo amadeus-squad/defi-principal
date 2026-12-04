@@ -5,8 +5,9 @@ import { NavigationHeading } from '../../navigation/NavigationHeading'
 import { SceneCanvas, type DiscoveryCard } from './SceneCanvas'
 import '../../navigation/navigation.css'
 import './gate.css'
+import { withCoffee } from '../../loading/withCoffee'
 
-const loadReveal = () => import('./revealScene')
+const loadReveal = () => withCoffee(import('./revealScene'), 'reveal')
 
 const FINALE_TEXT = 'Aujourd’hui 10/11/2046'
 

@@ -6,8 +6,9 @@ import { navigationGroups } from '../../navigation/groups'
 import { categoryLabels, countryName, interfaceLabels as labels } from '../../i18n/fr/interface'
 import type { MountedSphereRoom, RoomItem } from './sphereRoom'
 import './room.css'
+import { withCoffee } from '../../loading/withCoffee'
 
-const loadRoom = () => import('./sphereRoom')
+const loadRoom = () => withCoffee(import('./sphereRoom'), 'room')
 
 export function Room({
   filter,

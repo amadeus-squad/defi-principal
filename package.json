@@ -17,6 +17,7 @@
     "catalogue:importer": "node scripts/catalogue.js importer"
   },
   "dependencies": {
+    "@brahimelghalawi/litha-coffee-loader": "^1.0.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "iso-3166-1": "2.1.1",
