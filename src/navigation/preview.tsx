@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import type { ComponentProps } from 'react'
 import { createRoot } from 'react-dom/client'
-import { HashRouter, Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { sampleAchievements } from '../app/fixtures'
 import { isFilterKind, mapPath, paths, roomPath } from '../app/paths'
 import { Gate } from '../scenes/gate/Gate'
 import { Discovery } from '../scenes/gate/Discovery'
 import { ArchiveMap } from '../scenes/map/ArchiveMap'
-import { navigationGroups } from './groups'
-import { NavigationHeading } from './NavigationHeading'
+import { Room } from '../scenes/room/Room'
+import { MuseumDetails } from '../ui/detail/MuseumDetails'
+import { groupValues } from './groups'
 
 function PreviewDiscovery() {
   const navigate = useNavigate()
@@ -43,20 +45,46 @@ function PreviewMap() {
 
 function PreviewRoom() {
   const { filtre, valeur } = useParams()
-  if (!isFilterKind(filtre)) return <Navigate to={mapPath('annee')} replace />
-  const group = navigationGroups(filtre, sampleAchievements)
-    .find(({ value, total }) => value === valeur && total > 0)
+  const navigate = useNavigate()
+  const achievements = useMemo(() => {
+    if (!isFilterKind(filtre) || !valeur) return []
+    return sampleAchievements.filter((achievement) => groupValues(filtre, achievement).includes(valeur))
+  }, [filtre, valeur])
 
-  if (!group) return <Navigate to={mapPath(filtre)} replace />
+  if (!isFilterKind(filtre) || !valeur) return <Navigate to={mapPath('annee')} replace />
+  if (achievements.length === 0) return <Navigate to={mapPath(filtre)} replace />
 
   return (
-    <main className="museum-nav">
-      <div className="museum-nav__frame">
-        <NavigationHeading title={group.label} />
-        <p>Salle de démonstration du lot Navigation.</p>
-        <Link to={mapPath(filtre)}>Retour à la carte</Link>
-      </div>
-    </main>
+    <PreviewRoomContent
+      key={roomPath({ kind: filtre, value: valeur })}
+      filter={{ kind: filtre, value: valeur }}
+      achievements={achievements}
+      onBack={() => navigate(mapPath(filtre))}
+    />
+  )
+}
+
+function PreviewRoomContent(props: Readonly<Pick<ComponentProps<typeof Room>, 'filter' | 'achievements' | 'onBack'>>) {
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [restoredIds, setRestoredIds] = useState<ReadonlySet<string>>(() => new Set())
+  const selected = sampleAchievements.find(({ id }) => id === selectedId)
+
+  return (
+    <>
+      <Room {...props} mode="full" onOpenBook={setSelectedId} />
+      {selected && (
+        <MuseumDetails
+          achievement={selected}
+          mode="book"
+          restored={restoredIds.has(selected.id)}
+          onRestore={() => setRestoredIds((alreadyRestored) => new Set(alreadyRestored).add(selected.id))}
+          onClose={() => setSelectedId(null)}
+          onOpenBook={() => setSelectedId(selected.id)}
+          onSelectRelated={setSelectedId}
+          relatedCatalogue={sampleAchievements}
+        />
+      )}
+    </>
   )
 }
 
@@ -69,6 +97,7 @@ function Preview() {
       <Route path={paths.discovery} element={<PreviewDiscovery />} />
       <Route path={paths.map} element={<PreviewMap />} />
       <Route path={paths.room} element={<PreviewRoom />} />
+      {/* The website root is the landing page; the preview opens on the portal. */}
       <Route path="*" element={<Navigate to={paths.gate} replace />} />
     </Routes>
   )

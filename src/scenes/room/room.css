@@ -1,0 +1,31 @@
+.museum-room{position:fixed;inset:0;background:#050508;overflow:hidden;z-index:20}
+.museum-room canvas{display:block;inline-size:100%;block-size:100%}
+.museum-room__stage{position:absolute;inset:0}
+.museum-room__title,.museum-room__sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.museum-room__fallback{position:relative;max-block-size:100%;overflow:auto;margin:0;padding:5.5rem 2rem 2rem;color:#ece7dc;box-sizing:border-box}
+.museum-room__fallback button{color:inherit;background:transparent;border:1px solid currentColor;border-radius:2px;cursor:pointer;font:inherit}
+.museum-room__back,.museum-room__view{position:absolute;z-index:100;padding:10px 16px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;letter-spacing:.08em;text-transform:uppercase;background:rgba(10,10,18,.9);border:1px solid;border-radius:2px;cursor:pointer;backdrop-filter:blur(4px);transition:color .2s,border-color .2s}
+.museum-room__back{top:20px;left:20px;color:#ece7dc;border-color:#8b9096}
+.museum-room__view{bottom:20px;right:20px;color:#5fb7cf;border-color:#5fb7cf}
+.museum-room__view[aria-pressed=true]{color:#ff5a2a;border-color:#ff5a2a}
+.museum-room__back:focus-visible,.museum-room__view:focus-visible,.museum-room .info button:focus-visible{outline:2px solid #ece7dc;outline-offset:2px}
+.museum-room .info{position:absolute;left:0;top:0;z-index:50;width:460px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow-y:auto;box-sizing:border-box;padding:22px 22px 18px;background:rgba(14,14,16,0.94);backdrop-filter:blur(6px);border:1.5px dashed var(--accent);font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;color:#ece7dc;animation:room-info-in .22s ease-out}
+.museum-room .info.pros{--accent:#5fb7cf}
+.museum-room .info.hist{--accent:#ff5a2a}
+@keyframes room-info-in{from{opacity:0}to{opacity:1}}
+.museum-room .info .ring{display:inline-block;width:7px;height:7px;border:1.5px solid currentColor;border-radius:50%;flex:none}
+.museum-room .info .tagline{display:flex;align-items:center;gap:8px;padding-right:22px;font-size:10.5px;letter-spacing:.12em;color:var(--accent)}
+.museum-room .info .tagline .sep{opacity:.6}
+.museum-room .info .meta{margin-top:7px;font-size:10px;letter-spacing:.1em;color:#8b9096}
+.museum-room .info .title{margin:14px 0 18px;font-size:clamp(22px,5.4vw,31px);line-height:1.16;font-weight:400;color:#ece7dc}
+.museum-room .info .rule{border-top:1px dashed color-mix(in srgb,var(--accent) 40%,transparent);margin-bottom:16px}
+.museum-room .info .label{margin:0 0 7px;font-size:9.5px;letter-spacing:.2em;color:var(--accent)}
+.museum-room .info .summary{margin:0 0 16px;font-size:13.5px;line-height:1.6;color:#ece7dc}
+.museum-room .info .impact{margin:0 0 18px;font-size:12px;line-height:1.6;color:#8b9096}
+.museum-room .info .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;border-top:1px dotted rgba(255,255,255,.18)}
+.museum-room .info .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;background:transparent;color:var(--accent);border:1px solid var(--accent);font:inherit;font-size:10px;letter-spacing:.14em;transition:background .15s}
+.museum-room .info .btn:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.museum-room .info .status{display:inline-flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.14em;color:var(--accent);white-space:nowrap}
+.museum-room .info .close{position:absolute;top:8px;right:10px;padding:4px 6px;background:none;border:0;color:#8b9096;font:inherit;font-size:13px;cursor:pointer}
+.museum-room .info .close:hover{color:#ece7dc}
+@media (max-width:520px){.museum-room .info .foot{flex-direction:column;align-items:flex-start}}

@@ -105,30 +105,40 @@ test('all three archive views send the appropriate catalogue key and exclude emp
     )
   }
 
-  async function tab(label: string) {
-    const link = [...host.querySelectorAll('nav a')].find((node) => node.textContent === label)
-    expect(link).toBeDefined()
-    await act(() => (link as HTMLAnchorElement).click())
-    expect(link?.getAttribute('aria-current')).toBe('page')
+  async function visit(path: string) {
+    await act(() => root.render(
+      <MemoryRouter key={path} initialEntries={[path]}>
+        <Routes><Route path="/carte/:filtre" element={<Archive />} /></Routes>
+      </MemoryRouter>,
+    ))
   }
 
-  await act(() => root.render(
-    <MemoryRouter initialEntries={['/carte/annee']}>
-      <Routes><Route path="/carte/:filtre" element={<Archive />} /></Routes>
-    </MemoryRouter>,
-  ))
+  async function enter(label: string) {
+    await act(() => button(label).click())
+    expect(button(label).getAttribute('aria-pressed')).toBe('true')
+    await act(() => button(`Entrer dans la salle ${label}`).click())
+  }
 
+  await visit('/carte/annee')
+  expect(host.querySelector('h1')?.textContent).toBe('Chronologie')
+  // Only the time map is offered as a tab.
+  const tabs = [...host.querySelectorAll('nav a')]
+  expect(tabs.map((link) => link.textContent)).toEqual(['Temps'])
+  expect(tabs[0].getAttribute('aria-current')).toBe('page')
   expect(host.textContent).toContain('2046')
   expect(button('2040').textContent).toContain('1 scénario prospectif')
-  await act(() => button('2012').click())
-  await tab('Par pays')
+  await enter('2012')
+
+  await visit('/carte/pays')
+  expect(host.querySelector('h1')?.textContent).toBe('Carte du monde')
   expect(button('France').textContent).toContain('2 expositions')
   expect(button('Belgique').textContent).toContain('2 expositions')
-  await act(() => button('Ouvrir la salle pour France').click())
-  await tab('Par catégorie')
+  await enter('France')
+
+  await visit('/carte/categorie')
   expect(button('Numérique et IA').disabled).toBe(true)
   await act(() => button('Numérique et IA').click())
-  await act(() => button('Santé').click())
+  await enter('Santé')
 
   expect(open.mock.calls).toEqual([
     ['annee', '2012'],
@@ -145,7 +155,8 @@ test('countries remain selectable in text mode without the visual map', async ()
     </MemoryRouter>,
   ))
 
-  expect(host.querySelector('.museum-world')).toBeNull()
+  expect(host.querySelector('.fmap__stage')).toBeNull()
   await act(() => button('Belgique').click())
+  await act(() => button('Entrer dans la salle Belgique').click())
   expect(open).toHaveBeenCalledWith('BE')
 })

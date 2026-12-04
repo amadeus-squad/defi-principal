@@ -4,7 +4,7 @@ import { categoryLabels, countryName } from '../i18n/fr/interface'
 
 const frenchOrder = new Intl.Collator('fr')
 
-function groupValues(kind: FilterKind, achievement: Achievement): readonly string[] {
+export function groupValues(kind: FilterKind, achievement: Achievement): readonly string[] {
   if (kind === 'annee') return [String(achievement.year)]
   if (kind === 'pays') return achievement.countries
   return [achievement.category]

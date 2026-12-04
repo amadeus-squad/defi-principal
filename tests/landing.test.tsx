@@ -43,7 +43,7 @@ function panel() {
   return host.querySelector('[aria-live="polite"]') as HTMLElement
 }
 
-test('renders the archive with 2012 selected and the CTA pointing to the gate', async () => {
+test('renders the archive with 2012 selected and the CTA pointing to the portal', async () => {
   await render()
 
   expect(host.querySelector('h1')?.textContent).toBe('Un avenir possible, déplié sur quarante ans.')
@@ -52,7 +52,7 @@ test('renders the archive with 2012 selected and the CTA pointing to the gate', 
   expect(panel().querySelector('h3')?.textContent).toBe('CRISPR-Cas9')
   expect(panel().textContent).toContain('Documenté')
   const cta = [...host.querySelectorAll('a')].find((link) => link.textContent === 'Plonger dans le musée')
-  expect(cta?.getAttribute('href')).toBe('/src/navigation/preview.html#/')
+  expect(cta?.getAttribute('href')).toBe('/src/navigation/preview.html#/portail')
   await unmount()
 })
 
