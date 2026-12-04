@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense } from 'react'
+import { Component, lazy, Suspense, useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { MnemoClip } from './useMnemoStore'
 import './journey-cosette.css'
@@ -36,11 +36,28 @@ export function JourneyCosette({ stage, hint, textOnly = false }: Readonly<{
   textOnly?: boolean
 }>) {
   const { clips, progress, line } = journey[stage]
+  const model = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const surface = model.current
+    if (!surface) return
+
+    function follow(event: PointerEvent) {
+      if (!surface || event.pointerType === 'touch') return
+      const horizontal = (event.clientX / window.innerWidth - 0.5) * 48
+      const vertical = (event.clientY / window.innerHeight - 0.5) * 28
+      surface.style.setProperty('--cosette-pointer-x', `${horizontal}px`)
+      surface.style.setProperty('--cosette-pointer-y', `${vertical}px`)
+    }
+
+    window.addEventListener('pointermove', follow, { passive: true })
+    return () => window.removeEventListener('pointermove', follow)
+  }, [stage, textOnly])
 
   return (
     <figure className="journey-cosette" data-stage={stage}>
       {!textOnly && typeof WebGL2RenderingContext !== 'undefined' && (
-        <div key={stage} className="journey-cosette__model" aria-hidden="true">
+        <div key={stage} ref={model} className="journey-cosette__model" aria-hidden="true">
           <CosetteCanvasBoundary>
             <Suspense fallback={null}>
               <JourneyModel clips={clips} progress={progress} />
