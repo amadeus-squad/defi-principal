@@ -28,7 +28,7 @@ export interface Achievement {
   }
   memoryFragment?: string
   relatedAchievements: readonly string[]
-  image: { src: string; alt: string; credit: string; license: string }
+  image: { src: string; detailSrc?: string; alt: string; credit: string; license: string }
   model?: string
   sources: readonly { label: string; url: string }[]
 }
