@@ -12,9 +12,11 @@ export function Discovery({
   mode,
   revealing,
   onStartRevelation,
-  onRevealFuture,
+  onRevealFuture: _onRevealFuture,
 }: ComponentProps<MuseumScreens['Discovery']>) {
   const [selected, setSelected] = useState<DiscoveryCard | null>(null)
+  const [sequenceReady, setSequenceReady] = useState(false)
+  const [finale, setFinale] = useState(false)
   const close = useCallback(() => {
     setSelected(null)
     window.dispatchEvent(new Event('museum:discovery-resume'))
@@ -32,6 +34,18 @@ export function Discovery({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [selected, close])
+
+  useEffect(() => {
+    const onReady = () => setSequenceReady(true)
+    window.addEventListener('museum:discovery-sequence-ready', onReady)
+    return () => window.removeEventListener('museum:discovery-sequence-ready', onReady)
+  }, [])
+
+  const startFinale = () => {
+    setSequenceReady(false)
+    setFinale(true)
+    window.dispatchEvent(new Event('museum:discovery-finale'))
+  }
 
   return (
     <main className="museum-nav museum-discovery" data-mode={mode}>
@@ -53,11 +67,19 @@ export function Discovery({
         </div>
       </div>
       <div className="museum-discovery__actions">
-        <p className="museum-discovery__hint" aria-hidden="true">Déplacez le curseur pour regarder.</p>
-        <button type="button" className="museum-nav__action museum-discovery__action" onClick={onRevealFuture}>
-          Accéder aux archives <span aria-hidden="true">→</span>
-        </button>
+        {!finale && !sequenceReady && <p className="museum-discovery__hint" aria-hidden="true">Déplacez le curseur pour regarder.</p>}
+        {sequenceReady && !finale && (
+          <button type="button" className="museum-nav__action museum-discovery__action" onClick={startFinale}>
+            Continuer <span aria-hidden="true">→</span>
+          </button>
+        )}
       </div>
+
+      {finale && (
+        <div className="museum-discovery__finale" aria-live="polite">
+          <p className="museum-discovery__finale-text">Today 10/11/2046</p>
+        </div>
+      )}
 
       {selected && (
         <div className="museum-discovery__popup" onClick={(event) => event.target === event.currentTarget && close()} role="dialog" aria-modal="true" aria-label={selected.title}>

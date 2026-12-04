@@ -437,3 +437,31 @@
 
 .museum-discovery__card-close:hover { background: rgba(91, 182, 208, 0.12); }
 .museum-discovery__card--hist .museum-discovery__card-close:hover { background: rgba(226, 96, 58, 0.12); }
+
+/* Discovery finale */
+.museum-discovery__finale {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  place-items: start center;
+  padding-top: clamp(6rem, 18vh, 12rem);
+  pointer-events: none;
+}
+
+.museum-discovery__finale-text {
+  margin: 0;
+  color: #9fe8ff;
+  font: 500 clamp(2rem, 6vw, 5.5rem)/1.1 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow:
+    0 0 20px rgba(127, 220, 255, 0.45),
+    0 0 60px rgba(127, 220, 255, 0.18);
+  animation: museum-finale-in 1.2s ease both;
+}
+
+@keyframes museum-finale-in {
+  from { opacity: 0; transform: translateY(12px); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}

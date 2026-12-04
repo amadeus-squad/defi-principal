@@ -31,15 +31,15 @@ interface DiscoveryCard {
 }
 
 const CARD_DATA: DiscoveryCard[] = [
-  { image: '/images/discovery/image1.jpg', title: 'Alambic solaire modulaire', year: 2016, future: false, domain: 'Énergie', countries: 'FR · SN', brief: 'Un distillateur solaire simple à réparer, pensé pour produire de l’eau potable avec des matériaux locaux.', impact: 'Peut réduire la dépendance aux sources d’eau non traitées dans les zones isolées.' },
-  { image: '/images/discovery/image2.webp', title: 'CRISPR-Cas9', year: 2012, future: false, domain: 'Santé', countries: 'US · FR · DE', brief: 'Un outil de ciseaux moléculaires qui a rendu l’édition du génome plus précise et plus accessible.', impact: 'Ouvre la voie à des thérapies ciblées, avec des enjeux éthiques majeurs à encadrer.' },
-  { image: '/images/discovery/image3.jpg', title: 'Canopée de brouillard', year: 2034, future: true, domain: 'Environnement', countries: 'MA · CL · ES', brief: 'Un treillis atmosphérique capte l’humidité de l’air pour alimenter de petits réseaux d’eau locaux.', impact: 'Pourrait sécuriser l’accès à l’eau si les coûts de maintenance restent bas.' },
-  { image: '/images/discovery/image4.jpg', title: 'Réseau de lanternes marines', year: 2031, future: true, domain: 'Énergie', countries: 'PT · BR', brief: 'Des bouées lumineuses à faible impact transforment les marées en éclairage côtier résilient.', impact: 'Renforcerait la sécurité littorale sans étendre les réseaux électriques lourds.' },
-  { image: '/images/discovery/image5.jpg', title: 'Dôme mycélien porteur', year: 2039, future: true, domain: 'Matériaux', countries: 'NL · IN', brief: 'Une structure cultivée à base de mycélium offre un abri léger, isolant et réparable.', impact: 'Pourrait réduire l’empreinte carbone de la construction d’urgence.' },
-  { image: '/images/discovery/image6.jpg', title: 'Foldscope', year: 2014, future: false, domain: 'Éducation', countries: 'US · IN', brief: 'Un microscope en papier plié, peu coûteux, qui met l’observation scientifique à portée de main.', impact: 'Élargit l’accès à la découverte scientifique dans les écoles et terrains isolés.' },
-  { image: '/images/discovery/image7.jpg', title: 'Verger flottant', year: 2042, future: true, domain: 'Alimentation', countries: 'BD · VN', brief: 'Des barges agricoles modulaires cultivent fruits et plantes sur des zones inondables.', impact: 'Aiderait les communautés delta à maintenir une production alimentaire stable.' },
-  { image: '/images/discovery/image8.jpg', title: 'Grille bio-luminescente', year: 2037, future: true, domain: 'Mobilité', countries: 'JP · DK', brief: 'Un réseau urbain doux utilise la bio-luminescence pour signaler les chemins la nuit.', impact: 'Pourrait diminuer la consommation d’éclairage tout en apaisant l’espace public.' },
-  { image: '/images/discovery/image9.jpg', title: 'Noyau mémoire glaciaire', year: 2025, future: false, domain: 'Climat', countries: 'CH · NO', brief: 'Des archives de carottes glaciaires préservent les traces atmosphériques des siècles passés.', impact: 'Ancre les décisions climatiques dans des preuves matérielles du passé.' },
+  { image: '/images/discovery/image1.jpg', title: 'Alambic solaire modulaire', year: 2027, future: true, domain: 'Énergie', countries: 'FR · SN', brief: 'Un distillateur solaire simple à réparer, pensé pour produire de l’eau potable avec des matériaux locaux.', impact: 'Pourrait réduire la dépendance aux sources d’eau non traitées dans les zones isolées.' },
+  { image: '/images/discovery/image2.webp', title: 'CRISPR-Cas9', year: 2029, future: true, domain: 'Santé', countries: 'US · FR · DE', brief: 'Un outil de ciseaux moléculaires qui a rendu l’édition du génome plus précise et plus accessible.', impact: 'Ouvre la voie à des thérapies ciblées, avec des enjeux éthiques majeurs à encadrer.' },
+  { image: '/images/discovery/image3.jpg', title: 'Canopée de brouillard', year: 2031, future: true, domain: 'Environnement', countries: 'MA · CL · ES', brief: 'Un treillis atmosphérique capte l’humidité de l’air pour alimenter de petits réseaux d’eau locaux.', impact: 'Pourrait sécuriser l’accès à l’eau si les coûts de maintenance restent bas.' },
+  { image: '/images/discovery/image4.jpg', title: 'Réseau de lanternes marines', year: 2033, future: true, domain: 'Énergie', countries: 'PT · BR', brief: 'Des bouées lumineuses à faible impact transforment les marées en éclairage côtier résilient.', impact: 'Renforcerait la sécurité littorale sans étendre les réseaux électriques lourds.' },
+  { image: '/images/discovery/image5.jpg', title: 'Dôme mycélien porteur', year: 2035, future: true, domain: 'Matériaux', countries: 'NL · IN', brief: 'Une structure cultivée à base de mycélium offre un abri léger, isolant et réparable.', impact: 'Pourrait réduire l’empreinte carbone de la construction d’urgence.' },
+  { image: '/images/discovery/image6.jpg', title: 'Foldscope', year: 2038, future: true, domain: 'Éducation', countries: 'US · IN', brief: 'Un microscope en papier plié, peu coûteux, qui met l’observation scientifique à portée de main.', impact: 'Élargit l’accès à la découverte scientifique dans les écoles et terrains isolés.' },
+  { image: '/images/discovery/image7.jpg', title: 'Verger flottant', year: 2041, future: true, domain: 'Alimentation', countries: 'BD · VN', brief: 'Des barges agricoles modulaires cultivent fruits et plantes sur des zones inondables.', impact: 'Aiderait les communautés delta à maintenir une production alimentaire stable.' },
+  { image: '/images/discovery/image8.jpg', title: 'Grille bio-luminescente', year: 2044, future: true, domain: 'Mobilité', countries: 'JP · DK', brief: 'Un réseau urbain doux utilise la bio-luminescence pour signaler les chemins la nuit.', impact: 'Pourrait diminuer la consommation d’éclairage tout en apaisant l’espace public.' },
+  { image: '/images/discovery/image9.jpg', title: 'Noyau mémoire glaciaire', year: 2046, future: true, domain: 'Climat', countries: 'CH · NO', brief: 'Des archives de carottes glaciaires préservent les traces atmosphériques des siècles passés.', impact: 'Ancre les décisions climatiques dans des preuves matérielles du passé.' },
 ]
 
 const fogColor = 0x090b10
@@ -183,6 +183,7 @@ export function mountScene(
       mesh: Mesh<PlaneGeometry, MeshBasicMaterial>
       edge: LineSegments<EdgesGeometry, LineBasicMaterial>
       el: HTMLDivElement
+      yearEl: HTMLElement
       data: DiscoveryCard
       z: number
       x: number
@@ -198,14 +199,47 @@ export function mountScene(
     let revealed = false
     let paused = false
     let hovered: CardEntry | null = null
+    let yearsShown = 0
+    let nextYearAt = 0
+    let sequenceReadyFired = false
+    let finaleStarted = false
+    let blueOrb = false
 
     const resume = () => { paused = false }
     window.addEventListener('museum:discovery-resume', resume)
+
+    const onFinale = () => {
+      if (finaleStarted) return
+      finaleStarted = true
+      paused = true
+      hovered = null
+      host.style.cursor = ''
+      for (const c of cards) {
+        scene.remove(c.mesh)
+        c.mesh.geometry.dispose()
+        c.mesh.material.map?.dispose()
+        c.mesh.material.dispose()
+        c.edge.geometry.dispose()
+        c.edge.material.dispose()
+        c.el.remove()
+      }
+      cards = []
+      blueOrb = true
+      orb.material.color.set(0x7fdcff)
+      orb.scale.setScalar(1)
+      orb.position.set(0, orbBaseY, -13)
+      scene.add(orb)
+    }
+    window.addEventListener('museum:discovery-finale', onFinale)
 
     function spawnCards(seconds: number) {
       revealed = true
       scene.remove(orb)
       host.style.cursor = ''
+      yearsShown = 0
+      nextYearAt = 0
+      sequenceReadyFired = false
+
       cards = CARD_DATA.map((data, index) => {
         const mat = new MeshBasicMaterial({ color: 0x888888, transparent: true, opacity: 0, fog: false })
         const mesh = new Mesh(new PlaneGeometry(3.4, 2.3), mat)
@@ -217,27 +251,28 @@ export function mountScene(
         })
         const edge = new LineSegments(
           new EdgesGeometry(new PlaneGeometry(3.52, 2.42)),
-          new LineBasicMaterial({ color: data.future ? 0x5bb6d0 : 0xe2603a, transparent: true, opacity: 0.6 }),
+          new LineBasicMaterial({ color: 0x5bb6d0, transparent: true, opacity: 0.6 }),
         )
         mesh.add(edge)
         mesh.position.set(0, 5.5, -12)
         scene.add(mesh)
 
         const el = document.createElement('div')
-        el.className = `museum-discovery__label${data.future ? ' future' : ''}`
-        el.innerHTML = `<div class="meta"><span class="dot"></span>${data.year}<span>${data.future ? 'Scénario prospectif' : 'Historique'}</span></div><div class="title">${data.title}</div>`
+        el.className = 'museum-discovery__label future'
+        el.innerHTML = `<div class="meta"><span class="dot"></span><span class="year" style="opacity:0;transition:opacity .5s,transform .5s;transform:translateY(4px);display:inline-block">${data.year}</span><span>Scénario prospectif</span></div><div class="title">${data.title}</div>`
         labels.append(el)
+        const yearEl = el.querySelector('.year') as HTMLElement
 
         const z = -(9 + Math.random() * 5)
         return {
-          mesh, edge, el, data, z,
+          mesh, edge, el, yearEl, data, z,
           x: (Math.random() * 2 - 1) * 0.7,
           y: (Math.random() * 2 - 1) * 0.5,
           vx: (Math.random() - 0.5) * 0.04,
           vy: (Math.random() - 0.5) * 0.03,
           phase: Math.random() * Math.PI * 2,
           hover: 1,
-          born: seconds + index * 0.2,
+          born: seconds + index * 0.85,
         }
       })
 
@@ -251,6 +286,8 @@ export function mountScene(
           c.mesh.position.set(col * 4.2, 5.5 + row * 3, -12)
           c.mesh.material.opacity = 0.88
           c.el.style.opacity = '0.88'
+          c.yearEl.style.opacity = '1'
+          c.yearEl.style.transform = 'none'
           if (camRef) {
             tmp.set(c.mesh.position.x - 1.7, c.mesh.position.y - 1.15 - 0.15, c.z).project(camRef)
             const sx = (tmp.x * 0.5 + 0.5) * host.clientWidth
@@ -258,6 +295,9 @@ export function mountScene(
             c.el.style.transform = `translate(${sx}px,${sy}px) scale(1)`
           }
         })
+        yearsShown = cards.length
+        sequenceReadyFired = true
+        window.dispatchEvent(new Event('museum:discovery-sequence-ready'))
       }
     }
 
@@ -268,17 +308,43 @@ export function mountScene(
         pointer.copy(ndc)
         camRef = camera
 
-        if (!revealed) {
-          orb.position.y = orbBaseY + Math.sin(seconds * 1.4) * 0.35
-          const pulse = 1.15 + Math.sin(seconds * 1.1) * 0.15
+        if (!revealed || blueOrb) {
+          const baseY = orbBaseY
+          const shake = blueOrb ? Math.sin(seconds * 18) * 0.03 : 0
+          const shakeX = blueOrb ? Math.cos(seconds * 23) * 0.025 : 0
+          orb.position.set(shakeX, baseY + Math.sin(seconds * 1.4) * 0.35 + shake, -13)
+          const pulse = 1.15 + Math.sin(seconds * (blueOrb ? 1.8 : 1.1)) * 0.15
           orb.scale.setScalar(pulse)
-          raycaster.setFromCamera(pointer, camera)
-          const hit = raycaster.intersectObject(orb)
-          host.style.cursor = hit.length > 0 ? 'pointer' : ''
+
+          if (!revealed) {
+            raycaster.setFromCamera(pointer, camera)
+            const hit = raycaster.intersectObject(orb)
+            host.style.cursor = hit.length > 0 ? 'pointer' : ''
+          } else {
+            host.style.cursor = ''
+          }
           return
         }
 
         const tanH = Math.tan((camera.fov * Math.PI / 180) / 2)
+        const allAppeared = cards.length > 0 && cards.every((c) => seconds - c.born > 1.2)
+
+        if (allAppeared && yearsShown < cards.length) {
+          if (nextYearAt === 0) nextYearAt = seconds + 0.35
+          if (seconds >= nextYearAt) {
+            const c = cards[yearsShown]
+            c.yearEl.style.opacity = '1'
+            c.yearEl.style.transform = 'none'
+            yearsShown++
+            nextYearAt = seconds + 0.55
+          }
+        }
+
+        if (allAppeared && yearsShown === cards.length && !sequenceReadyFired) {
+          sequenceReadyFired = true
+          window.dispatchEvent(new Event('museum:discovery-sequence-ready'))
+        }
+
         for (const c of cards) {
           const dist = -c.z
           const halfH = tanH * dist
@@ -325,7 +391,7 @@ export function mountScene(
           if (raycaster.intersectObject(orb).length > 0) spawnCards(performance.now() / 1000)
           return
         }
-        if (paused) return
+        if (paused || finaleStarted) return
         const hits = raycaster.intersectObjects(cards.map((c) => c.mesh))
         const hitCard = hits.length > 0 ? cards.find((c) => c.mesh === hits[0].object) ?? null : null
         if (hitCard) {
@@ -337,6 +403,7 @@ export function mountScene(
       },
       dispose() {
         window.removeEventListener('museum:discovery-resume', resume)
+        window.removeEventListener('museum:discovery-finale', onFinale)
         labels.remove()
         ground.geometry.dispose()
         ground.material.dispose()
