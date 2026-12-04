@@ -16,7 +16,7 @@ export function mountBook(container, options = {}) {
   const GAP = 0.006;
   const CW = 1024;
   const CH = Math.round((CW * H) / W);
-  const N = 7;
+  let N = 0;
 
   const FAMILY = "'JetBrains Mono'";
   const FONT = `${FAMILY}, 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace`;
@@ -798,6 +798,7 @@ export function mountBook(container, options = {}) {
 
   function build() {
     const defs = makeSides();
+    N = defs.length;
     defs.forEach((pair, i) => {
       const geo = new THREE.PlaneGeometry(W, H, SEG, 1);
       geo.translate(W / 2, 0, 0);
