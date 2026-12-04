@@ -109,3 +109,108 @@ test('keeps instant scrolling when the visitor prefers reduced motion', async ()
   await unmount()
   expect(document.documentElement.style.scrollBehavior).toBe('')
 })
+
+function stubCanvas(width: number) {
+  const context = { fillStyle: '', fillRect: vi.fn() }
+  vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(context as unknown as CanvasRenderingContext2D)
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({ width, height: width / 2.75 }) as DOMRect)
+  return context
+}
+
+test('paints the hero particles at the device pixel ratio and repaints on resize', async () => {
+  vi.stubGlobal('devicePixelRatio', 2)
+  const context = stubCanvas(1100)
+  await render()
+
+  const canvas = host.querySelector('canvas') as HTMLCanvasElement
+  expect(canvas.width).toBe(2200)
+  expect(canvas.height).toBe(800)
+  expect(context.fillRect).toHaveBeenCalledTimes(2600)
+  for (const [x, , size] of context.fillRect.mock.calls) {
+    expect(x).toBeGreaterThanOrEqual(120)
+    expect([2, 4]).toContain(size)
+  }
+
+  vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(() => ({ width: 550, height: 200 }) as DOMRect)
+  await act(() => { dispatchEvent(new Event('resize')) })
+  expect(canvas.width).toBe(1100)
+  expect(context.fillRect).toHaveBeenCalledTimes(5200)
+
+  await unmount()
+  dispatchEvent(new Event('resize'))
+  expect(context.fillRect).toHaveBeenCalledTimes(5200)
+})
+
+test('uses all three particle colours for the past and future traces', async () => {
+  const context = stubCanvas(1100)
+  const styles: string[] = []
+  context.fillRect.mockImplementation(() => { styles.push(context.fillStyle) })
+  await render()
+
+  expect(styles).toContain('rgba(233,226,212,.7)')
+  expect(styles).toContain('rgba(232,83,42,.45)')
+  expect(styles.some((style) => /^rgba\(108,195,213,0\.\d+\)$/.test(style))).toBe(true)
+  await unmount()
+})
+
+test('skips the painting when the canvas has no 2D context', async () => {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({ width: 1100, height: 400 }) as DOMRect)
+  await render()
+
+  const canvas = host.querySelector('canvas') as HTMLCanvasElement
+  expect(canvas.width).toBe(1100)
+  expect(HTMLCanvasElement.prototype.getContext).toHaveBeenCalledWith('2d')
+  await unmount()
+})
+
+function pointer(type: string, clientX = 0, clientY = 0) {
+  return new MouseEvent(type, { clientX, clientY })
+}
+
+test('follows a fine pointer with the glow and stops on unmount', async () => {
+  mediaMatches.add('(pointer:fine)')
+  const frames: FrameRequestCallback[] = []
+  const requestFrame = vi.fn((callback: FrameRequestCallback) => frames.push(callback))
+  const cancelFrame = vi.fn()
+  vi.stubGlobal('requestAnimationFrame', requestFrame)
+  vi.stubGlobal('cancelAnimationFrame', cancelFrame)
+  await render()
+  const fx = host.querySelector('.fx') as HTMLElement
+
+  document.dispatchEvent(pointer('mouseenter'))
+  expect(fx.classList.contains('on')).toBe(false)
+
+  dispatchEvent(pointer('pointermove', 100, 200))
+  expect(fx.classList.contains('on')).toBe(true)
+  expect(fx.style.getPropertyValue('--mx')).toBe('100px')
+  expect(fx.style.getPropertyValue('--my')).toBe('200px')
+  expect(requestFrame).toHaveBeenCalledTimes(1)
+
+  dispatchEvent(pointer('pointermove', 200, 300))
+  expect(requestFrame).toHaveBeenCalledTimes(1)
+  frames[0](0)
+  expect(fx.style.getPropertyValue('--mx')).toBe('120px')
+  expect(fx.style.getPropertyValue('--my')).toBe('220px')
+  expect(requestFrame).toHaveBeenCalledTimes(2)
+
+  document.dispatchEvent(pointer('mouseleave'))
+  expect(fx.classList.contains('on')).toBe(false)
+  document.dispatchEvent(pointer('mouseenter'))
+  expect(fx.classList.contains('on')).toBe(true)
+
+  await unmount()
+  expect(cancelFrame).toHaveBeenCalledWith(2)
+  document.dispatchEvent(pointer('mouseleave'))
+  expect(fx.classList.contains('on')).toBe(true)
+})
+
+test('leaves the glow off for a coarse pointer', async () => {
+  const addListener = vi.spyOn(globalThis, 'addEventListener')
+  await render()
+  const fx = host.querySelector('.fx') as HTMLElement
+
+  dispatchEvent(pointer('pointermove', 100, 200))
+  expect(fx.classList.contains('on')).toBe(false)
+  expect(addListener.mock.calls.map(([type]) => type)).not.toContain('pointermove')
+  await unmount()
+})
