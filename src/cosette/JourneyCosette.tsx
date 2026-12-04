@@ -18,7 +18,10 @@ const journey = {
   end: { clips: ['celebrate', 'disappear'], progress: 1 },
 } as const satisfies Record<string, { clips: readonly MnemoClip[]; progress: number }>
 
-const voiceEnabled = voiceBase() !== null
+const journeyVoiceBase = voiceBase({
+  ...import.meta.env,
+  VITE_COSETTE_VOICE: import.meta.env.VITE_COSETTE_VOICE ?? 'on',
+})
 
 export type JourneyStage = keyof typeof journey
 
@@ -59,7 +62,7 @@ export function JourneyCosette({ stage, lineId = stage, textOnly = false }: Read
   }, [stage, textOnly])
 
   useEffect(() => {
-    if (voiceEnabled) return stopVoice
+    if (journeyVoiceBase) return stopVoice
   }, [lineId])
 
   return (
@@ -76,8 +79,8 @@ export function JourneyCosette({ stage, lineId = stage, textOnly = false }: Read
       <figcaption>
         <strong>Cosette, gardienne des souvenirs</strong>
         <span role="status">{lines[lineId]}</span>
-        {voiceEnabled && (
-          <button type="button" className="journey-cosette__listen" onClick={() => speak([`journey.${lineId}`])}>
+        {journeyVoiceBase && (
+          <button type="button" className="journey-cosette__listen" onClick={() => speak([`journey.${lineId}`], journeyVoiceBase)}>
             Écouter Cosette
           </button>
         )}

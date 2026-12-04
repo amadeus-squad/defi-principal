@@ -28,9 +28,9 @@ La voix s'active par l'environnement (voir `.env.example`) :
 - `VITE_COSETTE_VOICE=on` : fichiers servis avec le site (`public/mnemo/voice/`) ;
 - `VITE_COSETTE_VOICE_URL=https://…/` : fichiers servis ailleurs (par exemple le VPS de l'équipe).
 
-Dans le parcours du musée, le bouton « Écouter Cosette » lit le conseil affiché. Les textes sont dans `journey-lines.fr.json` et les enregistrements correspondants dans `public/mnemo/voice/journey.*.ogg`.
+Dans le parcours du musée, le bouton « Écouter Cosette » lit le conseil affiché et utilise les fichiers locaux par défaut. Pour masquer ce bouton, définir `VITE_COSETTE_VOICE=off` sans URL externe. Les textes sont dans `journey-lines.fr.json` et les enregistrements correspondants dans `public/mnemo/voice/journey.*.ogg`.
 
-Sans réglage, ou si un fichier ne se charge pas, Cosette reste muette, sans erreur : ses bulles s'affichent toujours.
+Le compagnon autonome reste muet sans réglage. Si un fichier ne se charge pas, le texte reste disponible.
 
 ## Fichiers
 

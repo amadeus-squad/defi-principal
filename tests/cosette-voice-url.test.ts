@@ -25,7 +25,7 @@ class SilentAudio {
   load() {}
 }
 
-async function voiceWith(env: Record<string, string>) {
+async function voiceWith(env: Record<string, string | undefined>) {
   for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v)
   vi.stubGlobal('Audio', SilentAudio)
   SilentAudio.srcs = []
@@ -56,8 +56,8 @@ test('any other value keeps her silent', async () => {
   expect(SilentAudio.srcs).toEqual([])
 })
 
-test('the museum hint plays on request and stops when the hint changes', async () => {
-  const { speaking } = await voiceWith({ VITE_COSETTE_VOICE: 'on', VITE_COSETTE_VOICE_URL: '' })
+test('the bundled museum hint plays by default on request and stops when the hint changes', async () => {
+  const { speaking } = await voiceWith({ VITE_COSETTE_VOICE: undefined, VITE_COSETTE_VOICE_URL: undefined })
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const { JourneyCosette } = await import('../src/cosette/JourneyCosette')
   const host = document.createElement('div')
