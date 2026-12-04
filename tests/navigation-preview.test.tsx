@@ -1,0 +1,81 @@
+/// <reference types="node" />
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { act } from 'react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+
+function button(label: string) {
+  const match = [...document.querySelectorAll('button')].find(({ textContent }) => textContent?.includes(label))
+  if (!match) throw new Error(`No button labelled ${label}`)
+  return match
+}
+
+function heading() {
+  return document.querySelector('h1')?.textContent
+}
+
+async function visit(hash: string) {
+  await act(() => {
+    window.location.hash = hash
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+}
+
+beforeEach(async () => {
+  vi.resetModules()
+  vi.useFakeTimers()
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  window.history.replaceState(null, '', '/')
+  const html = await readFile(resolve('src/navigation/preview.html'), 'utf8')
+  document.body.innerHTML = html.match(/<body>([\s\S]*)<\/body>/)![1]
+  await act(() => import('../src/navigation/preview'))
+})
+
+afterEach(() => {
+  document.body.innerHTML = ''
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+test('the preview walks from the gate through 2046 to an archive room and back', async () => {
+  expect(heading()).toBe('Où suis-je ?')
+  await act(() => button('Explorer').click())
+  await act(() => vi.runAllTimers())
+  expect(window.location.hash).toBe('#/discovery')
+  expect(heading()).toBe('2046')
+
+  await act(() => button('Accéder aux archives').click())
+  expect(window.location.hash).toBe('#/carte/annee')
+  expect(heading()).toBe('Chronologie')
+
+  await act(() => button('2012').click())
+  expect(window.location.hash).toBe('#/salle/annee/2012')
+  expect(heading()).toBe('2012')
+  expect(document.body.textContent).toContain('Salle de démonstration du lot Navigation.')
+
+  await act(() => document.querySelector<HTMLAnchorElement>('a[href="#/carte/annee"]')!.click())
+  expect(heading()).toBe('Chronologie')
+})
+
+test('country rooms are named in French', async () => {
+  await visit('#/carte/pays')
+  await act(() => button('France').click())
+  expect(window.location.hash).toBe('#/salle/pays/FR')
+  expect(heading()).toBe('France')
+})
+
+test('unknown filters, empty rooms and stray paths are redirected', async () => {
+  await visit('#/carte/inconnu')
+  expect(window.location.hash).toBe('#/carte/annee')
+
+  await visit('#/salle/inconnu/2012')
+  expect(window.location.hash).toBe('#/carte/annee')
+
+  await visit('#/salle/categorie/numerique-ia')
+  expect(window.location.hash).toBe('#/carte/categorie')
+  expect(heading()).toBe('Constellations thématiques')
+
+  await visit('#/nulle-part')
+  expect(window.location.hash).toBe('#/')
+  expect(heading()).toBe('Où suis-je ?')
+})
