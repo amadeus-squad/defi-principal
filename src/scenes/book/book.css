@@ -1,0 +1,9 @@
+.museum-book{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;color:#ece7dc;background:radial-gradient(ellipse at 50% 40%,#1c1d20 0%,#0b0b0c 72%);overflow:hidden;font-family:'JetBrains Mono','IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace}
+.museum-book__stage{width:100%;height:100%}
+.museum-book__error{position:absolute;inset:40% 1rem auto;text-align:center}
+.museum-book canvas{display:block;cursor:pointer}
+.museum-book__ui{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;color:#ece8db;font-size:12px;padding:0 12px calc(18px + env(safe-area-inset-bottom,0px))}
+.museum-book__ui button{font:inherit;color:inherit;background:#18191d;border:1px solid #8b9096;padding:8px;cursor:pointer}
+.museum-book__ui button:disabled{opacity:.5;cursor:default}
+.museum-book__close{position:absolute;top:16px;right:16px;z-index:10;padding:10px 14px;font:inherit;font-size:11px;letter-spacing:.1em;text-transform:uppercase;background:rgba(10,10,18,.9);color:#ece7dc;border:1px solid #8b9096;cursor:pointer}
+.museum-book__close:hover{color:#4db6df;border-color:#4db6df}

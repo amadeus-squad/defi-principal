@@ -55,14 +55,14 @@ test('the preview walks from the gate through 2046 to an archive room and back',
   expect(window.location.hash).toBe('#/carte/annee')
   expect(heading()).toBe('Chronologie')
 
-  await act(() => button('2018').click())
-  await act(() => button('Entrer dans la salle 2018').click())
-  expect(window.location.hash).toBe('#/salle/annee/2018')
+  await act(() => button('2016').click())
+  await act(() => button('Entrer dans la salle 2016').click())
+  expect(window.location.hash).toBe('#/salle/annee/2016')
   // The sphere room keeps its name for screen readers and a labelled way back.
-  expect(heading()).toBe('2018')
+  expect(heading()).toBe('2016')
   expect(document.activeElement?.tagName).toBe('H1')
-  expect(document.querySelector('.museum-room__fallback')?.textContent).toContain('Balise orbitale')
-  expect(document.querySelector('.museum-room__fallback')?.textContent).not.toContain('Atelier de l’eau')
+  expect(document.querySelector('.museum-room__fallback')?.textContent).toContain('AlphaGo')
+  expect(document.querySelector('.museum-room__fallback')?.textContent).not.toContain('Original iPhone')
 
   await act(() => button('Retour à la carte').click())
   expect(window.location.hash).toBe('#/carte/annee')
@@ -70,15 +70,19 @@ test('the preview walks from the gate through 2046 to an archive room and back',
 })
 
 test('opening the selected archive shows its book and closing returns focus to the room', async () => {
-  await visit('#/salle/annee/2018')
-  const opener = button('Balise orbitale')
+  await visit('#/salle/annee/2016')
+  const opener = button('AlphaGo')
   opener.focus()
   await act(() => opener.click())
 
   const book = document.querySelector<HTMLDialogElement>('dialog[open]')!
   expect(book.dataset.mode).toBe('book')
-  expect(book.querySelector('h2')?.textContent).toBe('Balise orbitale')
+  expect(book.querySelector('h2')?.textContent).toBe('AlphaGo')
   expect(document.activeElement).toBe(book.querySelector('h2'))
+  const detail = book.querySelector<HTMLImageElement>('.archive-plate--detail img')!
+  expect(detail.getAttribute('src')).toBe('/images/inventions/AlphaGo-2.png')
+  await act(() => detail.dispatchEvent(new Event('error')))
+  expect(book.querySelector('.archive-plate--detail [role="img"]')).not.toBeNull()
   await act(() => button('Suivant').click())
   expect(book.textContent).toContain('Chapitre 02 / 04')
   await act(() => button('Restaurer le souvenir').click())
@@ -108,7 +112,7 @@ test('unknown filters, empty rooms and stray paths are redirected', async () => 
   await visit('#/salle/inconnu/2012')
   expect(window.location.hash).toBe('#/carte/annee')
 
-  await visit('#/salle/categorie/numerique-ia')
+  await visit('#/salle/categorie/inconnu')
   expect(window.location.hash).toBe('#/carte/categorie')
   expect(heading()).toBe('Constellations thématiques')
 
@@ -122,9 +126,9 @@ test('Cosette accompanies the archive visit through the return to 2026', async (
   expect(document.querySelector('figcaption')?.textContent).toContain('« Accéder aux archives »')
   await visit('#/carte/annee')
   expect(document.querySelector('figcaption')?.textContent).toContain('« Entrer dans la salle »')
-  await visit('#/salle/annee/2018')
+  await visit('#/salle/annee/2016')
   expect(document.querySelector('figcaption')?.textContent).toContain('« Restaurer le souvenir »')
-  await act(() => button('Balise orbitale').click())
+  await act(() => button('AlphaGo').click())
   await act(() => button('Restaurer le souvenir').click())
   await act(() => button('Fermer le livre').click())
   expect(document.querySelector('figcaption')?.textContent).toContain('« Terminer la visite »')

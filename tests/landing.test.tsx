@@ -43,16 +43,18 @@ function panel() {
   return host.querySelector('[aria-live="polite"]') as HTMLElement
 }
 
-test('renders the archive with 2012 selected and the CTA pointing to the portal', async () => {
+test('renders the archive with 2016 selected and keeps the portal and DocAgent links', async () => {
   await render()
 
   expect(host.querySelector('h1')?.textContent).toBe('Un avenir possible, déplié sur quarante ans.')
   expect(host.querySelectorAll('.rule button')).toHaveLength(6)
-  expect(milestone(2012).getAttribute('aria-pressed')).toBe('true')
-  expect(panel().querySelector('h3')?.textContent).toBe('CRISPR-Cas9')
+  expect(milestone(2016).getAttribute('aria-pressed')).toBe('true')
+  expect([...panel().querySelectorAll('h3')].map((heading) => heading.textContent)).toContain('AlphaGo')
   expect(panel().textContent).toContain('Documenté')
   const cta = [...host.querySelectorAll('a')].find((link) => link.textContent === 'Plonger dans le musée')
   expect(cta?.getAttribute('href')).toBe('/src/navigation/preview.html#/portail')
+  const docAgent = [...host.querySelectorAll('a')].find((link) => link.textContent === 'DocAgent')
+  expect(docAgent?.getAttribute('href')).toBe('https://doc-agent-chi.vercel.app/')
   await unmount()
 })
 
@@ -69,15 +71,15 @@ test('announces the selected milestone and marks prospective years', async () =>
 
   await act(() => milestone(2034).click())
   expect(milestone(2034).getAttribute('aria-pressed')).toBe('true')
-  expect(milestone(2012).getAttribute('aria-pressed')).toBe('false')
+  expect(milestone(2016).getAttribute('aria-pressed')).toBe('false')
   expect(panel().classList.contains('p')).toBe(true)
   expect(panel().querySelector('.yr')?.textContent).toBe('2034')
-  expect(panel().querySelector('h3')?.textContent).toBe('Prospectif · restauré')
+  expect(panel().querySelector('h3')?.textContent).toBe('Solid-State Atmospheric Water Harvesters')
   expect(panel().textContent).toContain('Prospectif')
 
-  await act(() => milestone(2006).click())
+  await act(() => milestone(2007).click())
   expect(panel().classList.contains('p')).toBe(false)
-  expect(panel().querySelector('h3')?.textContent).toBe('Cellules souches induites')
+  expect(panel().querySelector('h3')?.textContent).toBe('Original iPhone')
   expect(panel().textContent).toContain('Documenté')
   await unmount()
 })

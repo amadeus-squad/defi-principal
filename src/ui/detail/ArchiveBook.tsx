@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Achievement } from '../../app/contracts'
 import { interfaceLabels } from '../../i18n/fr/interface'
+import { Book } from '../../scenes/book/Book'
 import { archiveClassification } from './archiveLabels'
 import type { RelatedArchive } from './archiveLabels'
 
@@ -20,6 +21,7 @@ interface BookProps {
   onRestore(): void
   onSelectRelated(id: string): void
   relatedCatalogue?: readonly RelatedArchive[]
+  allowImmersive?: boolean
 }
 
 export function ArchiveBook({
@@ -29,9 +31,12 @@ export function ArchiveBook({
   onRestore,
   onSelectRelated,
   relatedCatalogue,
+  allowImmersive,
 }: BookProps) {
   const [page, setPage] = useState(0)
   const [failedSource, setFailedSource] = useState<string | null>(null)
+  const [failedDetail, setFailedDetail] = useState<string | null>(null)
+  const [immersive, setImmersive] = useState(false)
   const chapterHeading = useRef<HTMLHeadingElement>(null)
   const previousPage = useRef(page)
   const chapter = chapters[page]
@@ -53,6 +58,7 @@ export function ArchiveBook({
       role="group"
       aria-label="Livre d’archives"
       onKeyDown={(event) => {
+        if (immersive) return
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
         if (event.key === 'ArrowLeft' && !first) {
           event.preventDefault()
@@ -68,6 +74,12 @@ export function ArchiveBook({
         <article className="archive-page archive-page--identity">
           <p className="archive-tag">{archiveClassification(achievement)} · {achievement.year}</p>
           <h2 id={titleId} tabIndex={-1}>{achievement.title}</h2>
+          {allowImmersive && typeof WebGL2RenderingContext !== 'undefined' && (
+            <button type="button" className="archive-control" onClick={() => setImmersive(true)}>
+              Feuilleter en 3D
+            </button>
+          )}
+          {immersive && <Book achievement={achievement} onClose={() => setImmersive(false)} />}
           <figure className="archive-plate">
             {failedSource === achievement.image.src ? (
               <div className="archive-plate__fallback" role="img" aria-label={achievement.image.alt}>
@@ -84,6 +96,22 @@ export function ArchiveBook({
               {achievement.image.credit} · {achievement.image.license}
             </figcaption>
           </figure>
+          {achievement.image.detailSrc && (
+            <figure className="archive-plate archive-plate--detail">
+              {failedDetail === achievement.image.detailSrc ? (
+                <div className="archive-plate__fallback" role="img" aria-label={`${achievement.image.alt} — détail`}>
+                  {achievement.image.alt}
+                </div>
+              ) : (
+                <img
+                  src={achievement.image.detailSrc}
+                  alt={`${achievement.image.alt} — détail`}
+                  onError={() => setFailedDetail(achievement.image.detailSrc ?? null)}
+                />
+              )}
+              <figcaption>Détail · {achievement.image.credit}</figcaption>
+            </figure>
+          )}
 
           {achievement.relatedAchievements.length > 0 && (
             <section className="archive-related">
