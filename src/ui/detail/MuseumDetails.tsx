@@ -8,6 +8,7 @@ import './museum-details.css'
 
 interface DetailsProps extends MuseumDetailsProps {
   relatedCatalogue?: readonly RelatedArchive[]
+  allowImmersive?: boolean
 }
 
 export function MuseumDetails({
@@ -19,6 +20,7 @@ export function MuseumDetails({
   onRestore,
   onSelectRelated,
   relatedCatalogue,
+  allowImmersive,
 }: DetailsProps) {
   const surfaceRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -70,6 +72,7 @@ export function MuseumDetails({
           onRestore={onRestore}
           onSelectRelated={onSelectRelated}
           relatedCatalogue={relatedCatalogue}
+          allowImmersive={allowImmersive}
         />
       ) : (
         <article className="archive-card">

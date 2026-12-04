@@ -4,7 +4,6 @@ import type { ComponentProps } from 'react'
 import type { MuseumScreens } from '../../app/screens'
 import { NavigationHeading } from '../../navigation/NavigationHeading'
 import { SceneCanvas, type DiscoveryCard } from './SceneCanvas'
-import { CosettePresence } from './Cosette'
 import '../../navigation/navigation.css'
 import './gate.css'
 import { withCoffee } from '../../loading/withCoffee'
@@ -132,7 +131,6 @@ export function Discovery({
             onCardSelect={setSelected}
           />
         )}
-        {mode !== 'text' && <CosettePresence />}
         <div className="museum-discovery__sr">
           <NavigationHeading title="2046" className="museum-discovery__title" />
         </div>

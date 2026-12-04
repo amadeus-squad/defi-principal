@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { ComponentProps } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
-import { sampleAchievements } from '../app/fixtures'
+import { museumAchievements } from '../app/museumCatalogue'
 import { isFilterKind, mapPath, paths, roomPath } from '../app/paths'
 import { Gate } from '../scenes/gate/Gate'
 import { Discovery } from '../scenes/gate/Discovery'
@@ -40,7 +40,7 @@ function PreviewMap() {
       <ArchiveMap
         kind={kind}
         mode="full"
-        achievements={sampleAchievements}
+        achievements={museumAchievements}
         onOpenGroup={(value) => navigate(roomPath({ kind, value }))}
       />
       <JourneyCosette stage="map" />
@@ -53,7 +53,7 @@ function PreviewRoom() {
   const navigate = useNavigate()
   const achievements = useMemo(() => {
     if (!isFilterKind(filtre) || !valeur) return []
-    return sampleAchievements.filter((achievement) => groupValues(filtre, achievement).includes(valeur))
+    return museumAchievements.filter((achievement) => groupValues(filtre, achievement).includes(valeur))
   }, [filtre, valeur])
 
   if (!isFilterKind(filtre) || !valeur) return <Navigate to={mapPath('annee')} replace />
@@ -72,7 +72,7 @@ function PreviewRoom() {
 function PreviewRoomContent(props: Readonly<Pick<ComponentProps<typeof Room>, 'filter' | 'achievements' | 'onBack'>>) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [restoredIds, setRestoredIds] = useState<ReadonlySet<string>>(() => new Set())
-  const selected = sampleAchievements.find(({ id }) => id === selectedId)
+  const selected = museumAchievements.find(({ id }) => id === selectedId)
 
   return (
     <>
@@ -86,11 +86,12 @@ function PreviewRoomContent(props: Readonly<Pick<ComponentProps<typeof Room>, 'f
           achievement={selected}
           mode="book"
           restored={restoredIds.has(selected.id)}
+          allowImmersive
           onRestore={() => setRestoredIds((alreadyRestored) => new Set(alreadyRestored).add(selected.id))}
           onClose={() => setSelectedId(null)}
           onOpenBook={() => setSelectedId(selected.id)}
           onSelectRelated={setSelectedId}
-          relatedCatalogue={sampleAchievements}
+          relatedCatalogue={museumAchievements}
         />
       )}
     </>
