@@ -1,5 +1,5 @@
 import Landing from './pages/Landing.jsx'
 
 export default function App() {
-  return <Landing onEnter="/musee" />
+  return <Landing onEnter="/src/navigation/preview.html#/" />
 }

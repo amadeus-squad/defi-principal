@@ -38,7 +38,7 @@ function AxisTicks() {
   return <g>{lines}</g>
 }
 
-export default function Landing({ onEnter = '/musee' }) {
+export default function Landing({ onEnter = '/src/navigation/preview.html#/' }) {
   const [selected, setSelected] = useState(1)
   const canvasRef = useRef(null)
   const fxRef = useRef(null)
