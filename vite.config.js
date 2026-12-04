@@ -1,15 +1,17 @@
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { dracoDecoder } from './scripts/draco-decoder.js'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), dracoDecoder()],
   build: {
     rollupOptions: {
       // The landing page links to the navigation preview until the screens are wired into the router.
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         navigation: fileURLToPath(new URL('./src/navigation/preview.html', import.meta.url)),
+        cosette: fileURLToPath(new URL('./src/cosette/viewer.html', import.meta.url)),
       },
     },
   },

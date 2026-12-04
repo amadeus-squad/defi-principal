@@ -4,3 +4,7 @@ coverage/
 coverage-artifacts/
 tmp/
 /src/data/catalogue.json.tmp
+
+.env
+.env.local
+.env.*.local
