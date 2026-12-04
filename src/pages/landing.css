@@ -21,7 +21,9 @@ margin:0;background:var(--bg);color:var(--ink);font:400 13px/1.7 var(--mono);let
 .landing-page .big{font:300 clamp(96px,17vw,190px)/.9 var(--num);color:var(--teal);letter-spacing:.02em;text-align:right;border-bottom:1px dotted var(--teal);padding-bottom:10px}
 .landing-page .cta{display:inline-block;border:1px solid var(--ember);color:var(--ember);padding:12px 22px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;transition:background .2s,color .2s}
 .landing-page .cta:hover{background:var(--ember);color:var(--bg)}
-.landing-page .ghost{color:var(--mute);margin-left:20px;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.landing-page .hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}
+.landing-page .cta.doc-agent{text-transform:none}
+.landing-page .ghost{color:var(--mute);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
 .landing-page .ghost:hover{color:var(--ink)}
 /* timeline */
 .landing-page section{padding:96px 0 0}
