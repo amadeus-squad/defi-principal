@@ -3,12 +3,12 @@ import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { sampleAchievements } from '../app/fixtures'
-import { isFilterKind } from '../app/paths'
-import { Discovery } from '../scenes/gate/Discovery'
-import { Gate } from '../scenes/gate/Gate'
-import { gateEntry } from '../scenes/gate/gateEntry'
-import { ArchiveMap } from '../scenes/map/ArchiveMap'
+import { sampleAchievements } from '../src/app/fixtures'
+import { isFilterKind } from '../src/app/paths'
+import { Discovery } from '../src/scenes/gate/Discovery'
+import { Gate } from '../src/scenes/gate/Gate'
+import { gateEntry } from '../src/scenes/gate/gateEntry'
+import { ArchiveMap } from '../src/scenes/map/ArchiveMap'
 
 let host: HTMLDivElement
 let root: Root
