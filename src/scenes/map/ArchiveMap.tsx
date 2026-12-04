@@ -1,23 +1,9 @@
 import { useEffect, useRef } from 'react'
 import type { ComponentProps } from 'react'
 import { NavLink } from 'react-router-dom'
-import { filterKinds } from '../../app/contracts'
-import type { FilterKind } from '../../app/contracts'
 import { mapPath } from '../../app/paths'
 import type { MuseumScreens } from '../../app/screens'
 import './map.css'
-
-const mapNames: Record<FilterKind, string> = {
-  annee: 'TEMPS',
-  pays: 'MONDE',
-  categorie: 'DOMAINES',
-}
-
-const kindToMode: Record<FilterKind, 'time' | 'world' | 'dom'> = {
-  annee: 'time',
-  pays: 'world',
-  categorie: 'dom',
-}
 
 export function ArchiveMap({
   kind,
@@ -34,7 +20,7 @@ export function ArchiveMap({
     void import('./futuristicMapScene').then(({ mountFuturisticMap }) => {
       if (!active) return
       dispose = mountFuturisticMap(host, {
-        mode: kindToMode[kind],
+        mode: 'time',
         onEnter: (id) => onOpenGroup(String(id)),
       })
     })
@@ -55,11 +41,9 @@ export function ArchiveMap({
       <header className="fmap__header">
         <div>HUMANITY ARCHIVE &nbsp;·&nbsp; 2006–2046<div className="fmap__bar" /></div>
         <div className="fmap__tabs">
-          {filterKinds.map((filter) => (
-            <NavLink key={filter} to={mapPath(filter)} end className={({ isActive }) => isActive ? 'on' : ''}>
-              {mapNames[filter]}
-            </NavLink>
-          ))}
+          <NavLink to={mapPath('annee')} end className={({ isActive }) => isActive ? 'on' : ''}>
+            TEMPS
+          </NavLink>
         </div>
         <span className="fmap__ret">MUSÉE AMADEUS</span>
       </header>
