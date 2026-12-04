@@ -125,7 +125,7 @@ test('the full gate loads the portal and moves its camera in on Explore', async 
   await act(async () => { await vi.dynamicImportSettled() })
 
   expect(scenes.mountScene).toHaveBeenCalledWith(host.querySelector('.museum-gate__scene'), true, { onCardSelect: undefined })
-  await act(() => host.querySelector('button')!.click())
+  await act(() => host.querySelector<HTMLButtonElement>('.museum-gate__action')!.click())
   expect(scenes.enter).toHaveBeenCalledOnce()
   expect(host.querySelector('main')?.getAttribute('aria-busy')).toBe('true')
   const fade = host.querySelector<HTMLElement>('.museum-gate__fade')!
@@ -142,7 +142,7 @@ test('with reduced motion the gate fades without moving the camera', async () =>
   const explore = vi.fn()
   await act(() => root.render(<Gate mode="full" onExplore={explore} />))
   await act(async () => { await vi.dynamicImportSettled() })
-  await act(() => host.querySelector('button')!.click())
+  await act(() => host.querySelector<HTMLButtonElement>('.museum-gate__action')!.click())
 
   expect(scenes.enter).not.toHaveBeenCalled()
   const fade = host.querySelector<HTMLElement>('.museum-gate__fade')!

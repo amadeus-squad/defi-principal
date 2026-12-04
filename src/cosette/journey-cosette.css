@@ -38,6 +38,18 @@
   margin-block-start: 0.2rem;
 }
 
+.journey-cosette__listen {
+  min-block-size: 1.75rem;
+  margin-block-start: 0.35rem;
+  border: 1px solid currentColor;
+  border-radius: 0.35rem;
+  background: #1a1713;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
 .journey-finish {
   position: fixed;
   z-index: 22;

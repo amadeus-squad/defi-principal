@@ -1,20 +1,27 @@
 import { Component, lazy, Suspense, useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { MnemoClip } from './useMnemoStore'
+import lines from './journey-lines.fr.json'
+import { speak, stopVoice, voiceBase } from './voice'
 import './journey-cosette.css'
 
 const JourneyModel = lazy(() => import('./JourneyModel'))
 
 const journey = {
-  landing: { clips: ['appear', 'talk'], progress: 0.15, line: 'Bienvenue au musée ! Sélectionne « Plonger dans le musée » pour rejoindre le portail.' },
-  gate: { clips: ['point'], progress: 0.25, line: 'Sélectionne « Explorer » pour franchir le portail et commencer la visite.' },
-  discovery: { clips: ['think', 'talk'], progress: 0.45, line: 'Découvrons ce que 2046 nous réserve.' },
-  map: { clips: ['point'], progress: 0.6, line: 'Choisis une salle sur la carte, puis sélectionne « Entrer dans la salle ».' },
-  room: { clips: ['think'], progress: 0.75, line: 'Ouvre une archive, lis ses chapitres, puis sélectionne « Restaurer le souvenir ».' },
-  restored: { clips: ['celebrate'], progress: 0.9, line: 'Un souvenir de plus ! Explore une autre archive ou sélectionne « Terminer la visite ».' },
-  returning: { clips: ['sleep', 'wake', 'talk'], progress: 1, line: 'Sélectionne « Arriver en 2026 » pour revenir à ton époque.' },
-  end: { clips: ['celebrate', 'disappear'], progress: 1, line: 'À bientôt, et merci pour la visite !' },
-} as const satisfies Record<string, { clips: readonly MnemoClip[]; progress: number; line: string }>
+  landing: { clips: ['appear', 'talk'], progress: 0.15 },
+  gate: { clips: ['point'], progress: 0.25 },
+  discovery: { clips: ['think', 'talk'], progress: 0.45 },
+  map: { clips: ['point'], progress: 0.6 },
+  room: { clips: ['think'], progress: 0.75 },
+  restored: { clips: ['celebrate'], progress: 0.9 },
+  returning: { clips: ['sleep', 'wake', 'talk'], progress: 1 },
+  end: { clips: ['celebrate', 'disappear'], progress: 1 },
+} as const satisfies Record<string, { clips: readonly MnemoClip[]; progress: number }>
+
+const journeyVoiceBase = voiceBase({
+  ...import.meta.env,
+  VITE_COSETTE_VOICE: import.meta.env.VITE_COSETTE_VOICE ?? 'on',
+})
 
 export type JourneyStage = keyof typeof journey
 
@@ -30,12 +37,12 @@ class CosetteCanvasBoundary extends Component<Readonly<{ children: ReactNode }>,
   }
 }
 
-export function JourneyCosette({ stage, hint, textOnly = false }: Readonly<{
+export function JourneyCosette({ stage, lineId = stage, textOnly = false }: Readonly<{
   stage: JourneyStage
-  hint?: string
+  lineId?: keyof typeof lines
   textOnly?: boolean
 }>) {
-  const { clips, progress, line } = journey[stage]
+  const { clips, progress } = journey[stage]
   const model = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -54,6 +61,10 @@ export function JourneyCosette({ stage, hint, textOnly = false }: Readonly<{
     return () => window.removeEventListener('pointermove', follow)
   }, [stage, textOnly])
 
+  useEffect(() => {
+    if (journeyVoiceBase) return stopVoice
+  }, [lineId])
+
   return (
     <figure className="journey-cosette" data-stage={stage}>
       {!textOnly && typeof WebGL2RenderingContext !== 'undefined' && (
@@ -67,7 +78,12 @@ export function JourneyCosette({ stage, hint, textOnly = false }: Readonly<{
       )}
       <figcaption>
         <strong>Cosette, gardienne des souvenirs</strong>
-        <span role="status">{hint ?? line}</span>
+        <span role="status">{lines[lineId]}</span>
+        {journeyVoiceBase && (
+          <button type="button" className="journey-cosette__listen" onClick={() => speak([`journey.${lineId}`], journeyVoiceBase)}>
+            Écouter Cosette
+          </button>
+        )}
       </figcaption>
     </figure>
   )

@@ -42,11 +42,11 @@ export function stopVoice() {
   current = null;
 }
 
-export function speak(ids: string[]) {
+export function speak(ids: string[], base: string | null = BASE) {
   stopVoice();
-  if (!BASE || typeof Audio === "undefined" || ids.length === 0) return;
+  if (!base || typeof Audio === "undefined" || ids.length === 0) return;
   const audios = ids.map((id) => {
-    const a = new Audio(`${BASE}${id}.ogg`);
+    const a = new Audio(`${base}${id}.ogg`);
     a.preload = "auto";
     a.playbackRate = RATE;
     return a;
@@ -64,7 +64,7 @@ export function speak(ids: string[]) {
     a.onerror = end; // missing / undecodable clip: the text stays, the voice stops
     a.play().catch((e: unknown) => {
       // autoplay refused (no key press / click yet): say it at the first interaction if it is still shown
-      if (k === 0 && e instanceof DOMException && e.name === "NotAllowedError") waitForGesture(ids);
+      if (!run.done && k === 0 && base === BASE && e instanceof DOMException && e.name === "NotAllowedError") waitForGesture(ids);
       end();
     });
   };
