@@ -37,7 +37,8 @@ function Driver() {
   useEffect(() => {
     window.__viewer = {
       ...window.__viewer!,
-      step: (dt: number) => { t.current += dt * 1000; advance(t.current); },
+      // frameloop "never": R3F takes the timestamp as the clock time in seconds (delta = timestamp - elapsedTime)
+      step: (dt: number) => { t.current += dt; advance(t.current); },
       stats: () => ({ calls: gl.info.render.calls, triangles: gl.info.render.triangles }),
     };
   }, [advance, gl]);
