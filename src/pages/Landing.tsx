@@ -55,7 +55,7 @@ function AxisTicks() {
 
 type LandingProps = Readonly<{ onEnter?: string }>
 
-export default function Landing({ onEnter = '/src/navigation/preview.html#/' }: LandingProps) {
+export default function Landing({ onEnter = '/src/navigation/preview.html#/portail' }: LandingProps) {
   const [selected, setSelected] = useState(1)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fxRef = useRef<HTMLDivElement>(null)

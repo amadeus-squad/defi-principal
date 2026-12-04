@@ -38,6 +38,8 @@ afterEach(() => {
 })
 
 test('the preview walks from the gate through 2046 to an archive room and back', async () => {
+  // The website root is the landing page, so the preview opens straight on the portal.
+  expect(window.location.hash).toBe('#/portail')
   expect(heading()).toBe('Où suis-je ?')
   await act(() => button('Explorer').click())
   await act(() => vi.runAllTimers())
@@ -76,6 +78,6 @@ test('unknown filters, empty rooms and stray paths are redirected', async () => 
   expect(heading()).toBe('Constellations thématiques')
 
   await visit('#/nulle-part')
-  expect(window.location.hash).toBe('#/')
+  expect(window.location.hash).toBe('#/portail')
   expect(heading()).toBe('Où suis-je ?')
 })

@@ -65,12 +65,12 @@ function Preview() {
 
   return (
     <Routes>
-      <Route path={paths.landing} element={<Gate mode="full" onExplore={() => navigate(paths.discovery)} />} />
       <Route path={paths.gate} element={<Gate mode="full" onExplore={() => navigate(paths.discovery)} />} />
       <Route path={paths.discovery} element={<PreviewDiscovery />} />
       <Route path={paths.map} element={<PreviewMap />} />
       <Route path={paths.room} element={<PreviewRoom />} />
-      <Route path="*" element={<Navigate to={paths.landing} replace />} />
+      {/* The website root is the landing page; the preview opens on the portal. */}
+      <Route path="*" element={<Navigate to={paths.gate} replace />} />
     </Routes>
   )
 }
