@@ -295,6 +295,7 @@ test('the discovery button keeps its focus when skipping to the 2046 finale and 
   // The reveal step is a visible "Interagir" button, still the one forward button.
   const forward = action()
   expect(forward.textContent).toContain('Interagir')
+  expect(host.querySelector('figcaption')?.textContent).toContain('« Interagir »')
   expect(forward.type).toBe('button')
   expect(host.querySelectorAll('.museum-discovery__action')).toHaveLength(1)
   await act(() => action().click())
@@ -305,6 +306,7 @@ test('the discovery button keeps its focus when skipping to the 2046 finale and 
     window.dispatchEvent(new Event('museum:discovery-revealed'))
   })
   expect(action().textContent).toContain('Passer')
+  expect(host.querySelector('figcaption')?.textContent).toContain('« Passer »')
   expect(document.activeElement).toBe(action())
   await act(() => action().click())
   expect(heard).toEqual(['museum:discovery-reveal', 'museum:discovery-skip'])
@@ -312,6 +314,7 @@ test('the discovery button keeps its focus when skipping to the 2046 finale and 
   await act(() => { window.dispatchEvent(new Event('museum:discovery-sequence-ready')) })
   expect(action()).toBe(forward)
   expect(action().textContent).toContain('Continuer')
+  expect(host.querySelector('figcaption')?.textContent).toContain('« Continuer »')
   expect(host.textContent).toContain('Les archives de 2027 à 2046 sont révélées.')
   await act(() => action().click())
   expect(heard).toEqual(eventTypes)

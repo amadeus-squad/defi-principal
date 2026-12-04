@@ -19,16 +19,13 @@ function PreviewDiscovery() {
   const openArchives = () => navigate(mapPath('annee'))
 
   return (
-    <>
-      <Discovery
-        mode="full"
-        revealing={revealing}
-        onStartRevelation={() => setRevealing(true)}
-        onRevealFuture={openArchives}
-        onSkip={openArchives}
-      />
-      <JourneyCosette stage="discovery" />
-    </>
+    <Discovery
+      mode="full"
+      revealing={revealing}
+      onStartRevelation={() => setRevealing(true)}
+      onRevealFuture={openArchives}
+      onSkip={openArchives}
+    />
   )
 }
 

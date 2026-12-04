@@ -1,3 +1,4 @@
+import { JourneyCosette } from '../../cosette/JourneyCosette'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
 import type { MuseumScreens } from '../../app/screens'
@@ -13,11 +14,11 @@ const FINALE_TEXT = 'Aujourd’hui 10/11/2046'
 type Step = 'archives' | 'reveal' | 'skip' | 'continue'
 
 /** Label, look and announcement of the single forward button for each step. */
-const STEPS: Record<Step, { label: string; className: string; status: string }> = {
-  archives: { label: 'Accéder aux archives', className: 'museum-nav__action museum-discovery__action', status: '' },
-  reveal: { label: 'Interagir', className: 'museum-nav__action museum-discovery__action', status: '' },
-  skip: { label: 'Passer', className: 'museum-nav__action museum-discovery__action', status: '' },
-  continue: { label: 'Continuer', className: 'museum-nav__action museum-discovery__action', status: 'Les archives de 2027 à 2046 sont révélées.' },
+const STEPS: Record<Step, { label: string; className: string; status: string; hint: string }> = {
+  archives: { label: 'Accéder aux archives', hint: 'pour ouvrir la carte du musée.', className: 'museum-nav__action museum-discovery__action', status: '' },
+  reveal: { label: 'Interagir', hint: 'pour révéler les souvenirs autour de l’orbe.', className: 'museum-nav__action museum-discovery__action', status: '' },
+  skip: { label: 'Passer', hint: 'si tu veux terminer l’animation maintenant.', className: 'museum-nav__action museum-discovery__action', status: '' },
+  continue: { label: 'Continuer', hint: 'pour voir ce que l’année 2046 nous révèle.', className: 'museum-nav__action museum-discovery__action', status: 'Les archives de 2027 à 2046 sont révélées.' },
 }
 
 export function Discovery({
@@ -99,7 +100,7 @@ export function Discovery({
     else if (playing) step = 'skip'
     else step = 'reveal'
   }
-  const { label, className, status } = STEPS[step]
+  const { label, className, status, hint } = STEPS[step]
 
   const advance = () => {
     if (step === 'reveal') {
@@ -143,6 +144,8 @@ export function Discovery({
           {finale ? FINALE_TEXT : status}
         </p>
       </div>
+
+      <JourneyCosette stage="discovery" hint={`En 2046, sélectionne « ${label} » ${hint}`} textOnly={mode === 'text'} />
 
       {finale && (
         <div className="museum-discovery__finale">
