@@ -129,7 +129,29 @@
   align-items: center;
 }
 
-.museum-gate[data-mode='text'] .museum-gate__content {
+.museum-gate[data-mode='text'] .museum-gate__cosette {
+  position: absolute;
+  inset-inline-end: clamp(0.75rem, 6vw, 5rem);
+  inset-block-end: 9%;
+  inline-size: clamp(7rem, 23vw, 17rem);
+  margin: 0;
+  color: #fff3dc;
+  text-align: center;
+  pointer-events: none;
+}
+
+.museum-gate__cosette-model {
+  aspect-ratio: 1;
+}
+
+.museum-gate__cosette figcaption {
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.5rem;
+  background: #1a1713;
+  font-size: clamp(0.7rem, 1.4vw, 0.95rem);
+}
+
+.museum-gate__content {
   position: static;
   transform: none;
   gap: 1.25rem;
