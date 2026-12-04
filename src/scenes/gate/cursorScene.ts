@@ -23,7 +23,8 @@ interface CursorScene {
   scene: Scene
   view: SceneView
   entrance?: { travel: number; travelMs: number }
-  animate?(seconds: number): void
+  animate?(seconds: number, ndc: Vector2, camera: PerspectiveCamera): void
+  onClick?(ndc: Vector2, camera: PerspectiveCamera): void
   resize?(camera: PerspectiveCamera): void
   dispose(): void
 }
@@ -44,11 +45,12 @@ export function mountCursorScene(
   if (!context) return
 
   const renderer = new WebGLRenderer({ canvas, context, antialias: true })
-  const { scene, view, entrance, animate, dispose, resize: resizeScene } = createScene()
+  const { scene, view, entrance, animate, onClick, dispose, resize: resizeScene } = createScene()
   const camera = new PerspectiveCamera(view.desktopFov, 1, 0.1, view.far ?? 60)
   camera.rotation.order = 'YXZ'
   const target = new Vector2()
   const offset = new Vector2()
+  const pointerNdc = new Vector2(9, 9)
   const input = host.closest('main') ?? host.parentElement ?? host
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   let frame: number | null = null
@@ -72,7 +74,7 @@ export function mountCursorScene(
     const progress = movingIn ? MathUtils.clamp((time - startedAt) / entrance.travelMs, 0, 1) : 0
     const distance = view.distance - (entrance ? progress * entrance.travel : 0)
     const looping = animate !== undefined && !reducedMotion.matches
-    if (looping) animate(time / 1000)
+    if (looping) animate(time / 1000, pointerNdc, camera)
     if (view.look) {
       camera.position.set(0, view.height, distance)
       camera.rotation.set(
@@ -105,14 +107,24 @@ export function mountCursorScene(
   }
 
   function followPointer(event: PointerEvent) {
-    if (!interactive || reducedMotion.matches || event.pointerType === 'touch') return
-
     const bounds = host.getBoundingClientRect()
     if (!bounds.width || !bounds.height) return
     const x = MathUtils.clamp((event.clientX - bounds.left) / bounds.width * 2 - 1, -1, 1)
     const y = MathUtils.clamp(1 - (event.clientY - bounds.top) / bounds.height * 2, -1, 1)
+    pointerNdc.set(x, y)
+
+    if (!interactive || reducedMotion.matches || event.pointerType === 'touch') return
     target.set(x * POINTER_X, y * POINTER_Y)
     requestDraw()
+  }
+
+  function handleClick(event: MouseEvent) {
+    if (!interactive || !onClick) return
+    const bounds = host.getBoundingClientRect()
+    if (!bounds.width || !bounds.height) return
+    const x = MathUtils.clamp((event.clientX - bounds.left) / bounds.width * 2 - 1, -1, 1)
+    const y = MathUtils.clamp(1 - (event.clientY - bounds.top) / bounds.height * 2, -1, 1)
+    onClick(new Vector2(x, y), camera)
   }
 
   function centerCamera() {
@@ -139,6 +151,7 @@ export function mountCursorScene(
   observer.observe(host)
   input.addEventListener('pointermove', followPointer)
   input.addEventListener('pointerleave', centerCamera)
+  input.addEventListener('click', handleClick)
   canvas.addEventListener('webglcontextlost', showFallback)
   canvas.addEventListener('webglcontextrestored', resumeRendering)
   reducedMotion.addEventListener('change', centerCamera)
@@ -155,6 +168,7 @@ export function mountCursorScene(
       observer.disconnect()
       input.removeEventListener('pointermove', followPointer)
       input.removeEventListener('pointerleave', centerCamera)
+      input.removeEventListener('click', handleClick)
       canvas.removeEventListener('webglcontextlost', showFallback)
       canvas.removeEventListener('webglcontextrestored', resumeRendering)
       reducedMotion.removeEventListener('change', centerCamera)

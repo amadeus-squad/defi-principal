@@ -325,9 +325,9 @@ test('the reveal looks over a foggy ground and turns toward the pointer', () => 
   expect(turned.x).toBeCloseTo(-0.38 + 0.07, 3)
   expect(turned.y).toBeCloseTo(-0.16, 3)
 
-  // The reveal has no entrance to travel through.
+  // The reveal has no entrance to travel through, but it keeps animating.
   mounted.enter(100)
-  expect(frames.size).toBe(0)
+  expect(frames.size).toBe(1)
   mounted.dispose()
   expect(renderers[0].dispose).toHaveBeenCalledOnce()
 })

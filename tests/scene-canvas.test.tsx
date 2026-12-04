@@ -65,7 +65,7 @@ test('the loaded scene mounts in its host, enters on request and is disposed on 
   await act(() => root.render(<SceneCanvas className="scene" interactive={false} load={scene.load} />))
   await act(async () => scene.resolve({ mountScene: scenes.mountScene }))
 
-  expect(scenes.mountScene).toHaveBeenCalledWith(host.querySelector('.scene'), false)
+  expect(scenes.mountScene).toHaveBeenCalledWith(host.querySelector('.scene'), false, { onCardSelect: undefined })
   expect(scenes.enter).not.toHaveBeenCalled()
 
   await act(() => root.render(<SceneCanvas className="scene" interactive={false} load={scene.load} enterAt={42} />))
@@ -123,7 +123,7 @@ test('the full gate loads the portal and moves its camera in on Explore', async 
   await act(() => root.render(<Gate mode="full" onExplore={explore} />))
   await act(async () => { await vi.dynamicImportSettled() })
 
-  expect(scenes.mountScene).toHaveBeenCalledWith(host.querySelector('.museum-gate__scene'), true)
+  expect(scenes.mountScene).toHaveBeenCalledWith(host.querySelector('.museum-gate__scene'), true, { onCardSelect: undefined })
   await act(() => host.querySelector('button')!.click())
   expect(scenes.enter).toHaveBeenCalledOnce()
   expect(host.querySelector('main')?.getAttribute('aria-busy')).toBe('true')
@@ -157,7 +157,7 @@ test('with reduced motion the gate fades without moving the camera', async () =>
 test('the light gate shows a still portal and the text gate none', async () => {
   await act(() => root.render(<Gate mode="light" onExplore={vi.fn()} />))
   await act(async () => { await vi.dynamicImportSettled() })
-  expect(scenes.mountScene).toHaveBeenCalledWith(host.querySelector('.museum-gate__scene'), false)
+  expect(scenes.mountScene).toHaveBeenCalledWith(host.querySelector('.museum-gate__scene'), false, { onCardSelect: undefined })
 
   await act(() => root.render(<Gate mode="text" onExplore={vi.fn()} />))
   expect(host.querySelector('.museum-gate__scene')).toBeNull()
@@ -169,7 +169,7 @@ test('discovery reveals 2046 in an interactive scene unless text mode is chosen'
   await act(async () => { await vi.dynamicImportSettled() })
 
   expect(props.onStartRevelation).not.toHaveBeenCalled()
-  expect(scenes.mountScene).toHaveBeenCalledWith(host.querySelector('.museum-discovery__scene'), true)
+  expect(scenes.mountScene).toHaveBeenCalledWith(host.querySelector('.museum-discovery__scene'), true, { onCardSelect: expect.any(Function) })
   expect(host.querySelector('h1')?.textContent).toBe('2046')
 
   await act(() => root.render(<Discovery mode="text" {...props} />))

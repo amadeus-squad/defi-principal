@@ -284,3 +284,156 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* Floating discovery cards */
+.museum-discovery__labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.museum-discovery__label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  white-space: nowrap;
+  transition: opacity 0.3s;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.museum-discovery__label .meta {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9aa;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.museum-discovery__label .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e2603a;
+  flex: 0 0 auto;
+}
+
+.museum-discovery__label.future .dot {
+  background: none;
+  border: 1px solid #5bb6d0;
+}
+
+.museum-discovery__label.future .meta { color: #5bb6d0; }
+
+.museum-discovery__label .title {
+  font-size: 17px;
+  margin-top: 4px;
+  color: #eee9dc;
+}
+
+/* Card popup */
+.museum-discovery__popup {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(5, 7, 10, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.museum-discovery__card {
+  width: min(460px, 90vw);
+  padding: 22px 24px;
+  background: #111416;
+  border: 1px dashed #5bb6d0;
+  color: #e8e4da;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  animation: museum-card-in 0.25s ease;
+}
+
+.museum-discovery__card--hist { border-color: #e2603a; }
+
+@keyframes museum-card-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.museum-discovery__card-tag {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5bb6d0;
+}
+
+.museum-discovery__card--hist .museum-discovery__card-tag { color: #e2603a; }
+
+.museum-discovery__card-countries {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: #889;
+  margin-top: 6px;
+  text-transform: uppercase;
+}
+
+.museum-discovery__card h2 {
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.2;
+  margin: 14px 0;
+  color: #eee9dc;
+}
+
+.museum-discovery__card img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  display: block;
+  margin-bottom: 14px;
+  opacity: 0.9;
+}
+
+.museum-discovery__card h3 {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: #5bb6d0;
+  margin: 12px 0 4px;
+  text-transform: uppercase;
+  font-weight: 400;
+}
+
+.museum-discovery__card--hist h3 { color: #e2603a; }
+
+.museum-discovery__card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #c9c5b8;
+}
+
+.museum-discovery__card-close {
+  margin-top: 18px;
+  background: none;
+  border: 1px solid #5bb6d0;
+  color: #5bb6d0;
+  padding: 9px 14px;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.museum-discovery__card--hist .museum-discovery__card-close {
+  border-color: #e2603a;
+  color: #e2603a;
+}
+
+.museum-discovery__card-close:hover { background: rgba(91, 182, 208, 0.12); }
+.museum-discovery__card--hist .museum-discovery__card-close:hover { background: rgba(226, 96, 58, 0.12); }
