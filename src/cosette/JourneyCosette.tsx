@@ -38,7 +38,7 @@ export function JourneyCosette({ stage, hint, textOnly = false }: Readonly<{
   const { clips, progress, line } = journey[stage]
 
   return (
-    <figure className="journey-cosette">
+    <figure className="journey-cosette" data-stage={stage}>
       {!textOnly && typeof WebGL2RenderingContext !== 'undefined' && (
         <div className="journey-cosette__model" aria-hidden="true">
           <CosetteCanvasBoundary>

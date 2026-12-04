@@ -135,3 +135,16 @@ test('Cosette accompanies the archive visit through the return to 2026', async (
   expect(heading()).toBe('Bienvenue en 2026')
   expect(document.querySelector('figcaption')?.textContent).toContain('À bientôt')
 })
+
+test('Cosette is present on the timeline and after entering the 2012 room', async () => {
+  await visit('#/carte/annee')
+  expect(heading()).toBe('Chronologie')
+  expect(document.querySelector('.journey-cosette[data-stage="map"]')?.textContent).toContain('Cosette')
+
+  const year = document.querySelector<HTMLButtonElement>('button[data-value="2012"]')!
+  await act(() => year.click())
+  await act(() => button('Entrer dans la salle 2012').click())
+  expect(window.location.hash).toBe('#/salle/annee/2012')
+  expect(heading()).toBe('2012')
+  expect(document.querySelector('.journey-cosette[data-stage="room"]')?.textContent).toContain('« Restaurer le souvenir »')
+})

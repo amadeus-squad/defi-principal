@@ -10,6 +10,17 @@
   pointer-events: none;
 }
 
+.journey-cosette[data-stage='map'] {
+  z-index: 31;
+  inset-block-end: calc(7rem + env(safe-area-inset-bottom, 0px));
+}
+
+.journey-cosette[data-stage='room'],
+.journey-cosette[data-stage='restored'] {
+  z-index: 21;
+  inset-block-end: calc(4rem + env(safe-area-inset-bottom, 0px));
+}
+
 .journey-cosette__model {
   aspect-ratio: 1;
 }
@@ -28,7 +39,7 @@
 
 .journey-finish {
   position: fixed;
-  z-index: 6;
+  z-index: 22;
   inset-inline-end: 1rem;
   inset-block-start: 4.5rem;
 }
