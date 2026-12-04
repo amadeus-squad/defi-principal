@@ -6,6 +6,7 @@ import {
   MeshBasicMaterial,
   PlaneGeometry,
   Scene,
+  SphereGeometry,
   SRGBColorSpace,
 } from 'three'
 import { mountCursorScene } from './cursorScene'
@@ -121,18 +122,32 @@ export function mountScene(host: HTMLDivElement, interactive: boolean) {
     )
     ground.rotation.x = -Math.PI / 2
 
+    const orbBaseY = 5.6
+    const orb = new Mesh(
+      new SphereGeometry(0.32, 32, 24),
+      new MeshBasicMaterial({ color: 0xdce7f0, fog: true }),
+    )
+    orb.position.set(0, orbBaseY, -13)
+
     const scene = new Scene()
     scene.background = new Color(fogColor)
     scene.fog = new FogExp2(fogColor, 0.026)
-    scene.add(ground)
+    scene.add(ground, orb)
 
     return {
       scene,
       view,
+      animate(seconds: number) {
+        orb.position.y = orbBaseY + Math.sin(seconds * 1.4) * 0.35
+        const pulse = 1.15 + Math.sin(seconds * 1.1) * 0.15
+        orb.scale.setScalar(pulse)
+      },
       dispose() {
         ground.geometry.dispose()
         ground.material.dispose()
         texture.dispose()
+        orb.geometry.dispose()
+        orb.material.dispose()
       },
     }
   })
