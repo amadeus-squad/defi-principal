@@ -100,5 +100,5 @@ de `MuseumScreens`. Fournir le catalogue via la propriété facultative
 ## Cosette, la mascotte
 
 Cosette, gardienne des souvenirs, est la mascotte 3D du défi CESI Arras. Son code est dans
-[src/cosette](src/cosette/README.md), son modèle dans `public/mnemo/`, ses sources Blender dans `cosette3d/`.
+[src/cosette](src/cosette/README.md), son modèle dans `public/mnemo/`, ses sources Blender dans [amadeus-squad/context-mascot](https://github.com/amadeus-squad/context-mascot/tree/main/cosette3d).
 Pour la voir seule, lancer `npm run dev` puis ouvrir `/src/cosette/viewer.html`.
