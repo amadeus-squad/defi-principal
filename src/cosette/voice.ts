@@ -62,13 +62,7 @@ export function speak(ids: string[]) {
     if (!a) return end();
     a.onended = () => playAt(k + 1);
     a.onerror = end; // missing / undecodable clip: the text stays, the voice stops
-    let started: Promise<void>;
-    try {
-      started = a.play();
-    } catch {
-      return end();
-    }
-    started.catch((e: unknown) => {
+    a.play().catch((e: unknown) => {
       // autoplay refused (no key press / click yet): say it at the first interaction if it is still shown
       if (k === 0 && e instanceof DOMException && e.name === "NotAllowedError") waitForGesture(ids);
       end();

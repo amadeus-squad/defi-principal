@@ -174,12 +174,10 @@ describe('voice', () => {
     expect(voiceBase({ VITE_COSETTE_VOICE_URL: 'https://vps.example/voice/' })).toBe('https://vps.example/voice/')
   })
 
-  test('a clip that throws on play leaves her silent', () => {
-    const play = vi.spyOn(FakeAudio.prototype, 'play').mockImplementation(() => {
-      throw new Error('broken')
-    })
+  test('a clip that fails to play leaves her silent', async () => {
+    const play = vi.spyOn(FakeAudio.prototype, 'play').mockImplementation(() => Promise.reject(new Error('broken')))
     speak(['hello'])
-    expect(speaking()).toBe(false)
+    await vi.waitFor(() => expect(speaking()).toBe(false))
     play.mockRestore()
   })
 
