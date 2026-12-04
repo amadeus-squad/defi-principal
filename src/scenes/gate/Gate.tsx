@@ -7,8 +7,9 @@ import { SceneCanvas } from './SceneCanvas'
 import { gateEntry } from './gateEntry'
 import '../../navigation/navigation.css'
 import './gate.css'
+import { withCoffee } from '../../loading/withCoffee'
 
-const loadPortal = () => import('./portalScene')
+const loadPortal = () => withCoffee(import('./portalScene'), 'portal')
 const staticFadeDelayMs = 325
 const staticFadeMs = 975
 
