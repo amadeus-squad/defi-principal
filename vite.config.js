@@ -21,9 +21,6 @@ export default defineConfig({
     },
     coverage: {
       include: ['src/**/*.{js,jsx,ts,tsx}', 'scripts/**/*.js', 'examples/**/*.{js,jsx,ts,tsx}'],
-      // Cosette's WebGL scene (R3F canvas, GLB, shaders on the GPU) cannot run in jsdom: checked in the browser
-      // with src/cosette/viewer.html. Her logic, look, voice and HUD are covered by tests/cosette*.test.ts(x).
-      exclude: ['src/cosette/Mnemo3D.tsx', 'src/cosette/MnemoCompanion.tsx', 'src/cosette/viewer/**'],
       // SonarCloud requires 80% coverage on new code; hold every file to it.
       thresholds: { lines: 80, perFile: true },
     },
