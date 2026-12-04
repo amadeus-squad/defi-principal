@@ -1,4 +1,5 @@
-import type { PerspectiveCamera, Scene } from 'three'
+import { PerspectiveCamera, Texture, TextureLoader, Vector3 } from 'three'
+import type { LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PlaneGeometry, Scene } from 'three'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { gateEntry } from '../src/scenes/gate/gateEntry'
 import { portalFragment, portalVertex } from '../src/scenes/gate/portalMaterial'
@@ -30,6 +31,9 @@ const { FakeRenderer, renderers } = vi.hoisted(() => {
     }
 
     render(scene: Scene, camera: PerspectiveCamera) {
+      // Like the real renderer, refresh world matrices so raycasts see what was drawn.
+      scene.updateMatrixWorld()
+      if (camera.parent === null) camera.updateMatrixWorld()
       this.frames.push({
         scene,
         fov: camera.fov,
@@ -387,4 +391,330 @@ test('the reveal paints a smaller ground texture on narrow screens', () => {
 test('the reveal fails to mount without a 2D canvas for its ground', () => {
   contexts['2d'] = false
   expect(() => mountReveal(host, true)).toThrow('Canvas is unavailable')
+})
+
+type Card = Mesh<PlaneGeometry, MeshBasicMaterial>
+
+/** Rebuilds the camera of the last drawn frame to find where things appear on screen. */
+function screenOf(point: Vector3) {
+  const frame = lastFrame()
+  const camera = new PerspectiveCamera(frame.fov, host.clientWidth / host.clientHeight, 0.1, 400)
+  camera.rotation.order = 'YXZ'
+  camera.position.set(frame.position.x, frame.position.y, frame.position.z)
+  camera.rotation.set(frame.rotation.x, frame.rotation.y, 0)
+  camera.updateMatrixWorld()
+  const ndc = point.clone().project(camera)
+  return { x: (ndc.x + 1) / 2 * host.clientWidth, y: (1 - ndc.y) / 2 * host.clientHeight }
+}
+
+function clickScene(at: { x: number; y: number }) {
+  host.querySelector('canvas')!.dispatchEvent(new MouseEvent('click', { clientX: at.x, clientY: at.y, bubbles: true }))
+}
+
+function orbOf(scene: Scene) {
+  return scene.children.find((child) => (child as Mesh).geometry?.type === 'SphereGeometry') as Mesh | undefined
+}
+
+function cardsOf(scene: Scene) {
+  return scene.children.filter((child) => (child as Mesh).geometry?.type === 'PlaneGeometry' && child.rotation.x === 0) as Card[]
+}
+
+function labels() {
+  return [...host.querySelectorAll<HTMLElement>('.museum-discovery__label')]
+}
+
+/** The label's projected screen position and scale, read back from its transform. */
+function labelPlacement(label: HTMLElement) {
+  const [, x, y, scale] = /translate\((.+)px,(.+)px\) scale\((.+)\)/.exec(label.style.transform)!.map(Number)
+  return { x, y, scale }
+}
+
+/** Deterministic Math.random so card layouts are reproducible. */
+function seedRandom() {
+  let seed = 42
+  vi.spyOn(Math, 'random').mockImplementation(() => {
+    seed = (seed * 16807) % 2147483647
+    return seed / 2147483647
+  })
+}
+
+/** Textures resolve at once, as if every archive image had loaded. */
+function loadTexturesNow() {
+  const loaded: { url: string; texture: Texture<HTMLImageElement> }[] = []
+  vi.spyOn(TextureLoader.prototype, 'load').mockImplementation((url, onLoad) => {
+    const texture = new Texture<HTMLImageElement>()
+    loaded.push({ url, texture })
+    onLoad?.(texture)
+    return texture
+  })
+  return loaded
+}
+
+/** Mounts the reveal and clicks its orb, returning the revealed scene. */
+function revealCards(onCardSelect = vi.fn(), at = 1000) {
+  vi.spyOn(performance, 'now').mockReturnValue(at)
+  const mounted = mountReveal(host, true, { onCardSelect })!
+  runFrames(at)
+  const scene = lastFrame().scene
+  clickScene(screenOf(orbOf(scene)!.position))
+  return { mounted, scene, onCardSelect }
+}
+
+test('pointing at the orb shows a pointer cursor, and clicking beside it does nothing', () => {
+  const mounted = mountReveal(host, true)!
+  runFrames(500)
+  const scene = lastFrame().scene
+  const orb = orbOf(scene)!
+
+  pointer('pointermove', ...Object.values(screenOf(orb.position)) as [number, number])
+  runFrames(516)
+  expect(host.style.cursor).toBe('pointer')
+
+  pointer('pointermove', 20, 380)
+  runFrames(532)
+  expect(host.style.cursor).toBe('')
+
+  clickScene({ x: 20, y: 380 })
+  expect(orbOf(scene)).toBe(orb)
+  expect(labels()).toHaveLength(0)
+  mounted.dispose()
+})
+
+test('clicking the orb replaces it with nine archive cards that fade in with their captions', () => {
+  seedRandom()
+  const loaded = loadTexturesNow()
+  const { mounted, scene } = revealCards()
+
+  expect(orbOf(scene)).toBeUndefined()
+  const cards = cardsOf(scene)
+  expect(cards).toHaveLength(9)
+  expect(loaded.map(({ url }) => url)).toEqual([
+    '/images/discovery/image1.jpg', '/images/discovery/image2.webp', '/images/discovery/image3.jpg',
+    '/images/discovery/image4.jpg', '/images/discovery/image5.jpg', '/images/discovery/image6.jpg',
+    '/images/discovery/image7.jpg', '/images/discovery/image8.jpg', '/images/discovery/image9.jpg',
+  ])
+  cards.forEach((card, index) => {
+    expect(card.material.map).toBe(loaded[index].texture)
+    expect(card.material.color.getHex()).toBe(0xffffff)
+  })
+
+  // Captions are text, tagged historical or prospective, with the frame colour to match.
+  const captions = labels()
+  expect(captions.map((label) => label.querySelector('.title')!.textContent)).toContain('CRISPR-Cas9')
+  const crispr = captions[1]
+  expect(crispr.className).toBe('museum-discovery__label')
+  expect(crispr.querySelector('.meta')!.textContent).toBe('2012Historique')
+  expect(((cards[1].children[0] as LineSegments).material as LineBasicMaterial).color.getHex()).toBe(0xe2603a)
+  const canopy = captions[2]
+  expect(canopy.className).toBe('museum-discovery__label future')
+  expect(canopy.querySelector('.meta')!.textContent).toBe('2034Scénario prospectif')
+  expect(((cards[2].children[0] as LineSegments).material as LineBasicMaterial).color.getHex()).toBe(0x5bb6d0)
+
+  // Cards appear one after another, then settle at a slightly translucent rest.
+  runFrames(1000)
+  expect(cards[0].material.opacity).toBe(0)
+  runFrames(1600)
+  expect(cards[0].material.opacity).toBeCloseTo(0.5 * 0.88)
+  expect(cards[8].material.opacity).toBe(0)
+  expect(Number(captions[0].style.opacity)).toBeCloseTo(cards[0].material.opacity)
+  runFrames(5000)
+  for (const card of cards) expect(card.material.opacity).toBeCloseTo(0.88)
+
+  // Each caption is pinned under its card's lower-left corner.
+  runFrames(5016)
+  cards.forEach((card, index) => {
+    const anchor = screenOf(new Vector3(card.position.x - 1.7, card.position.y - 1.3, card.position.z))
+    const placed = labelPlacement(captions[index])
+    expect(placed.x).toBeCloseTo(anchor.x, 3)
+    expect(placed.y).toBeCloseTo(anchor.y, 3)
+    expect(placed.scale).toBeCloseTo(Math.min(1.2, 11 / -card.position.z))
+  })
+
+  // The cards keep the scene animating.
+  expect(frames.size).toBe(1)
+  mounted.dispose()
+})
+
+test('the cards drift, bob and turn every frame', () => {
+  seedRandom()
+  const { mounted, scene } = revealCards()
+  const cards = cardsOf(scene)
+  runFrames(5000)
+  const before = cards.map(({ position, rotation }) => ({ x: position.x, y: position.y, turn: rotation.y }))
+  runFrames(5600)
+  cards.forEach((card, index) => {
+    expect(card.position.x).not.toBe(before[index].x)
+    expect(card.position.y).not.toBe(before[index].y)
+    expect(card.rotation.y).not.toBe(before[index].turn)
+    expect(Math.abs(card.rotation.y)).toBeLessThanOrEqual(0.08)
+  })
+  mounted.dispose()
+})
+
+test('on a narrow screen the cards are held inside the view and bounce off its edges', () => {
+  seedRandom()
+  const { mounted, scene } = revealCards()
+  setSize(200, 800)
+  resizeObservers[0].callback()
+  let time = 1000
+  for (let count = 0; count < 120; count++) runFrames(time += 16)
+
+  // The frustum is narrower than a card, so every card is pulled back to the centre line.
+  for (const card of cardsOf(scene)) expect(Math.abs(card.position.x)).toBeCloseTo(0, 6)
+  mounted.dispose()
+})
+
+test('hovering a card stops it, enlarges it and shows it fully opaque', () => {
+  seedRandom()
+  const { mounted, scene } = revealCards()
+  const cards = cardsOf(scene)
+  let time = 5000
+  runFrames(time)
+  const front = cards.reduce((best, card) => (card.position.z > best.position.z ? card : best))
+
+  // The camera turns toward the pointer, so re-aim at the card until it is hovered.
+  for (let count = 0; count < 5; count++) {
+    const at = screenOf(front.position)
+    pointer('pointermove', at.x, at.y)
+    runFrames(time += 16)
+  }
+  expect(host.style.cursor).toBe('pointer')
+  const heldX = front.position.x
+  for (let count = 0; count < 40; count++) runFrames(time += 16)
+  expect(front.position.x).toBe(heldX)
+  expect(front.scale.x).toBeCloseTo(1.06, 3)
+  expect(front.material.opacity).toBe(1)
+  expect(cards.filter((card) => card !== front).every((card) => card.scale.x === 1)).toBe(true)
+
+  pointer('pointermove', 1, 1)
+  for (let count = 0; count < 40; count++) runFrames(time += 16)
+  expect(host.style.cursor).toBe('')
+  expect(front.scale.x).toBeCloseTo(1, 3)
+  expect(front.material.opacity).toBeCloseTo(0.88)
+  mounted.dispose()
+})
+
+test('clicking a card selects its archive and pauses the cards until the popup resumes them', () => {
+  seedRandom()
+  const { mounted, scene, onCardSelect } = revealCards()
+  const cards = cardsOf(scene)
+  let time = 5000
+  runFrames(time)
+
+  // Empty space selects nothing.
+  clickScene({ x: 1, y: 1 })
+  expect(onCardSelect).not.toHaveBeenCalled()
+
+  const front = cards.reduce((best, card) => (card.position.z > best.position.z ? card : best))
+  const index = cards.indexOf(front)
+  const title = labels()[index].querySelector('.title')!.textContent
+  clickScene(screenOf(front.position))
+  expect(onCardSelect).toHaveBeenCalledOnce()
+  expect(onCardSelect.mock.calls[0][0]).toMatchObject({ title, image: expect.stringMatching(/^\/images\/discovery\/image\d\./) })
+  expect(onCardSelect.mock.calls[0][0]).toEqual(expect.objectContaining({
+    year: expect.any(Number), future: expect.any(Boolean), domain: expect.any(String),
+    countries: expect.any(String), brief: expect.any(String), impact: expect.any(String),
+  }))
+  expect(host.style.cursor).toBe('')
+
+  // While paused nothing drifts, hovers or can be selected again.
+  const held = cards.map(({ position }) => position.x)
+  const at = screenOf(front.position)
+  pointer('pointermove', at.x, at.y)
+  for (let count = 0; count < 20; count++) runFrames(time += 16)
+  expect(cards.map(({ position }) => position.x)).toEqual(held)
+  expect(host.style.cursor).toBe('')
+  clickScene(screenOf(front.position))
+  expect(onCardSelect).toHaveBeenCalledOnce()
+
+  window.dispatchEvent(new Event('museum:discovery-resume'))
+  pointer('pointermove', 1, 1)
+  for (let count = 0; count < 20; count++) runFrames(time += 16)
+  expect(cards.map(({ position }) => position.x)).not.toEqual(held)
+  mounted.dispose()
+})
+
+test('clicks on controls above the scene never pick a card behind them', () => {
+  const onCardSelect = vi.fn()
+  const mounted = mountReveal(host, true, { onCardSelect })!
+  runFrames(500)
+  const button = document.createElement('button')
+  main.append(button)
+  const at = screenOf(orbOf(lastFrame().scene)!.position)
+  button.dispatchEvent(new MouseEvent('click', { clientX: at.x, clientY: at.y, bubbles: true }))
+  expect(orbOf(lastFrame().scene)).toBeDefined()
+  mounted.dispose()
+})
+
+test('a passive reveal ignores clicks', () => {
+  const mounted = mountReveal(host, false)!
+  runFrames(500)
+  clickScene(screenOf(orbOf(lastFrame().scene)!.position))
+  expect(orbOf(lastFrame().scene)).toBeDefined()
+  mounted.dispose()
+})
+
+test('a click with an empty host is ignored', () => {
+  const mounted = mountReveal(host, true)!
+  runFrames(500)
+  const at = screenOf(orbOf(lastFrame().scene)!.position)
+  host.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 }) as DOMRect
+  clickScene(at)
+  expect(orbOf(lastFrame().scene)).toBeDefined()
+  mounted.dispose()
+})
+
+test('with reduced motion the cards open as a still grid that is redrawn and still selectable', () => {
+  reducedMotion.matches = true
+  const onCardSelect = vi.fn()
+  const mounted = mountReveal(host, true, { onCardSelect })!
+  settle(0)
+  const scene = lastFrame().scene
+  clickScene(screenOf(orbOf(scene)!.position))
+
+  // No animation loop runs, so the click itself asks for the new frame.
+  expect(frames.size).toBe(1)
+  settle(100)
+  expect(orbOf(scene)).toBeUndefined()
+  const cards = cardsOf(scene)
+  expect(cards.map(({ position }) => [position.x, position.y, position.z])).toEqual([
+    [-4.2, 2.5, -12], [0, 2.5, -12], [4.2, 2.5, -12],
+    [-4.2, 5.5, -12], [0, 5.5, -12], [4.2, 5.5, -12],
+    [-4.2, 8.5, -12], [0, 8.5, -12], [4.2, 8.5, -12],
+  ])
+  for (const card of cards) expect(card.material.opacity).toBe(0.88)
+  labels().forEach((label, index) => {
+    const card = cards[index]
+    expect(label.style.opacity).toBe('0.88')
+    const anchor = screenOf(new Vector3(card.position.x - 1.7, card.position.y - 1.3, -12))
+    const placed = labelPlacement(label)
+    expect(placed.x).toBeCloseTo(anchor.x, 3)
+    expect(placed.y).toBeCloseTo(anchor.y, 3)
+    expect(placed.scale).toBe(1)
+  })
+  expect(frames.size).toBe(0)
+
+  clickScene(screenOf(cards[4].position))
+  expect(onCardSelect).toHaveBeenCalledWith(expect.objectContaining({ title: 'Dôme mycélien porteur', year: 2039, future: true }))
+  mounted.dispose()
+})
+
+test('disposing the revealed scene releases every card, texture, caption and listener', () => {
+  seedRandom()
+  const loaded = loadTexturesNow()
+  const removed = vi.spyOn(window, 'removeEventListener')
+  const { mounted, scene } = revealCards()
+  const cards = cardsOf(scene)
+  const releases = cards.flatMap((card) => {
+    const edge = card.children[0] as LineSegments
+    return [card.geometry, card.material, edge.geometry, edge.material as LineBasicMaterial]
+      .map((resource) => vi.spyOn(resource as { dispose(): void }, 'dispose'))
+  })
+  const textures = loaded.map(({ texture }) => vi.spyOn(texture, 'dispose'))
+
+  mounted.dispose()
+  for (const release of [...releases, ...textures]) expect(release).toHaveBeenCalledOnce()
+  expect(removed).toHaveBeenCalledWith('museum:discovery-resume', expect.any(Function))
+  expect(host.querySelector('.museum-discovery__labels')).toBeNull()
+  expect(labels()).toHaveLength(0)
 })
