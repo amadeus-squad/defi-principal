@@ -213,6 +213,19 @@ describe('voice', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyX' }))
     expect(speaking()).toBe(true)
   })
+
+  test('a voice still waiting for a gesture is forgotten when the HUD goes away', async () => {
+    FakeAudio.refuse = 'NotAllowedError'
+    act(() => root.render(<MnemoHud />))
+    act(() => useMnemoStore.getState().say(LINES.hello, false))
+    await flush()
+    act(() => root.render(<span />))
+    FakeAudio.refuse = null
+    const before = FakeAudio.all.length
+    window.dispatchEvent(new PointerEvent('pointerdown'))
+    expect(speaking()).toBe(false)
+    expect(FakeAudio.all).toHaveLength(before)
+  })
 })
 
 describe('HUD', () => {
