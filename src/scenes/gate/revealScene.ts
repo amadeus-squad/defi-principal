@@ -39,7 +39,8 @@ function groundTexture() {
   const scale = size / 4096
   const step = size / cellCount
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = size
+  canvas.width = size
+  canvas.height = size
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Canvas is unavailable')
   const random = seeded(7)
@@ -86,31 +87,24 @@ function groundTexture() {
     drawLine(false, index)
   }
 
-  // Dark smudges swallow parts of the grid.
-  const smudges = Math.round(70 * scale * scale)
-  for (let index = 0; index < smudges; index++) {
-    const x = random() * size
-    const y = random() * size
-    const radius = (120 + random() * 380) * scale
-    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius)
-    gradient.addColorStop(0, `rgba(8,9,13,${0.35 + random() * 0.55})`)
-    gradient.addColorStop(1, 'rgba(8,9,13,0)')
-    ctx.fillStyle = gradient
-    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+  const paintBlobs = (count: number, minRadius: number, radiusRange: number, color: () => string, clear: string) => {
+    for (let index = 0; index < count; index++) {
+      const x = random() * size
+      const y = random() * size
+      const radius = (minRadius + random() * radiusRange) * scale
+      const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius)
+      gradient.addColorStop(0, color())
+      gradient.addColorStop(1, clear)
+      ctx.fillStyle = gradient
+      ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+    }
   }
 
+  // Dark smudges swallow parts of the grid.
+  paintBlobs(Math.round(70 * scale * scale), 120, 380, () => `rgba(8,9,13,${0.35 + random() * 0.55})`, 'rgba(8,9,13,0)')
+
   // Faint lighter patches keep the surface uneven.
-  const patches = Math.round(30 * scale * scale)
-  for (let index = 0; index < patches; index++) {
-    const x = random() * size
-    const y = random() * size
-    const radius = (200 + random() * 400) * scale
-    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius)
-    gradient.addColorStop(0, 'rgba(60,75,100,0.05)')
-    gradient.addColorStop(1, 'rgba(60,75,100,0)')
-    ctx.fillStyle = gradient
-    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2)
-  }
+  paintBlobs(Math.round(30 * scale * scale), 200, 400, () => 'rgba(60,75,100,0.05)', 'rgba(60,75,100,0)')
 
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace

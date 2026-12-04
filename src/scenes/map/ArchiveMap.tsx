@@ -4,6 +4,7 @@ import { filterKinds } from '../../app/contracts'
 import type { FilterKind } from '../../app/contracts'
 import { mapPath } from '../../app/paths'
 import type { MuseumScreens } from '../../app/screens'
+import { exhibitionCount } from '../../i18n/fr/interface'
 import { NavigationHeading } from '../../navigation/NavigationHeading'
 import { navigationGroups } from '../../navigation/groups'
 import type { NavigationGroup } from '../../navigation/groups'
@@ -105,7 +106,7 @@ function GroupButton({
   onOpen(value: string): void
 }) {
   const { label, total, prospective, value } = group
-  const count = total === 0 ? 'Aucune exposition' : `${total} exposition${total > 1 ? 's' : ''}`
+  const count = total === 0 ? 'Aucune exposition' : exhibitionCount(total)
   const scenarios = prospective === 1 ? '1 scénario prospectif' : `${prospective} scénarios prospectifs`
 
   return (

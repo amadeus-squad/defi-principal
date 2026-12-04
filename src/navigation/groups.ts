@@ -1,19 +1,20 @@
 import { categories } from '../app/contracts'
 import type { Achievement, Category, FilterKind } from '../app/contracts'
+import { categoryLabels, countryName } from '../i18n/fr/interface'
 
-export const categoryNames: Record<Category, string> = {
-  sante: 'Santé',
-  'energie-climat': 'Énergie et climat',
-  espace: 'Espace',
-  'numerique-ia': 'Numérique et IA',
-  transports: 'Transports',
-  'environnement-alimentation': 'Environnement et alimentation',
-  'societe-education': 'Société et éducation',
-  'materiaux-robotique': 'Matériaux et robotique',
+const frenchOrder = new Intl.Collator('fr')
+
+function groupValues(kind: FilterKind, achievement: Achievement): readonly string[] {
+  if (kind === 'annee') return [String(achievement.year)]
+  if (kind === 'pays') return achievement.countries
+  return [achievement.category]
 }
 
-const countryNames = new Intl.DisplayNames('fr', { type: 'region' })
-const frenchOrder = new Intl.Collator('fr')
+function groupLabel(kind: FilterKind, value: string) {
+  if (kind === 'categorie') return categoryLabels[value as Category] ?? value
+  if (kind === 'pays' && /^[A-Z]{2}$/.test(value)) return countryName(value)
+  return value
+}
 
 export interface NavigationGroup {
   value: string
@@ -33,29 +34,19 @@ export function navigationGroups(
   }
 
   for (const achievement of achievements) {
-    const values = kind === 'annee' ? [String(achievement.year)]
-      : kind === 'pays' ? achievement.countries
-      : [achievement.category]
-
-    for (const value of values) {
+    for (const value of groupValues(kind, achievement)) {
       const group = byValue.get(value) ?? new Map()
       group.set(achievement.id, achievement)
       byValue.set(value, group)
     }
   }
 
-  const groups = Array.from(byValue, ([value, group]) => {
-    const label = kind === 'categorie' ? categoryNames[value as Category] ?? value
-      : kind === 'pays' && /^[A-Z]{2}$/.test(value) ? countryNames.of(value) ?? value
-      : value
-
-    return {
-      value,
-      label,
-      total: group.size,
-      prospective: Array.from(group.values()).filter(({ kind }) => kind === 'prospective').length,
-    }
-  })
+  const groups = Array.from(byValue, ([value, group]) => ({
+    value,
+    label: groupLabel(kind, value),
+    total: group.size,
+    prospective: Array.from(group.values()).filter((achievement) => achievement.kind === 'prospective').length,
+  }))
 
   if (kind === 'annee') return groups.sort((left, right) => Number(left.value) - Number(right.value))
   if (kind === 'pays') return groups.sort((left, right) => frenchOrder.compare(left.label, right.label))
