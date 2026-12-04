@@ -295,6 +295,7 @@ export function mountScene(
       yearsShown = 0
       nextYearAt = 0
       sequenceReadyFired = false
+      window.dispatchEvent(new Event('museum:discovery-revealed'))
 
       cards = CARD_DATA.map((data, index) => {
         const mat = new MeshBasicMaterial({ color: 0x888888, transparent: true, opacity: 0, fog: false })
@@ -384,8 +385,22 @@ export function mountScene(
       spawnCards(performance.now() / 1000)
       requestDraw()
     }
+    const onSkip = () => {
+      if (finaleStarted || sequenceReadyFired) return
+      if (!revealed) spawnCards(performance.now() / 1000)
+      for (const c of cards) {
+        c.born = -1e9
+        c.mesh.material.opacity = 0.88
+        c.el.style.opacity = '0.88'
+        showYear(c)
+      }
+      yearsShown = cards.length
+      announceReady()
+      requestDraw()
+    }
     if (interactive) {
       window.addEventListener('museum:discovery-reveal', onReveal)
+      window.addEventListener('museum:discovery-skip', onSkip)
       window.dispatchEvent(new Event('museum:discovery-scene-ready'))
     }
 
@@ -465,6 +480,7 @@ export function mountScene(
         window.removeEventListener('museum:discovery-resume', resume)
         window.removeEventListener('museum:discovery-finale', onFinale)
         window.removeEventListener('museum:discovery-reveal', onReveal)
+        window.removeEventListener('museum:discovery-skip', onSkip)
         labels.remove()
         ground.geometry.dispose()
         ground.material.dispose()
