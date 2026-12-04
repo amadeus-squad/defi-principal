@@ -18,6 +18,7 @@ const LOOPS: ReadonlySet<MnemoClip> = new Set(["idle", "talk", "think", "point",
 /** one frame per clip to hold when motion is reduced (fraction of the clip) */
 const STILL_AT: Partial<Record<MnemoClip, number>> = { celebrate: 0.25, point: 0, talk: 0.1 };
 const MAX_LOOK = THREE.MathUtils.degToRad(38);
+const STRAIGHT = new THREE.Quaternion();
 const OUTLINE_PX = 1.6;
 const HALO = [
   { bone: "eye_L", size: 0.2, alpha: 0.75, fwd: 0.04 },
@@ -25,7 +26,7 @@ const HALO = [
   { bone: "core", size: 0.2, alpha: 0.5, fwd: 0.03 },
 ] as const;
 
-export type Mnemo3DProps = Omit<ThreeElements["group"], "ref"> & {
+export type Mnemo3DProps = Readonly<Omit<ThreeElements["group"], "ref"> & {
   clip: MnemoClip;
   /** bump to replay the same clip from the start */
   replay?: number;
@@ -38,7 +39,7 @@ export type Mnemo3DProps = Omit<ThreeElements["group"], "ref"> & {
   dim?: boolean;
   onClipEnd?: (clip: MnemoClip) => void;
   onActivate?: (e: ThreeEvent<MouseEvent>) => void;
-};
+}>;
 
 /** two quick beats then a rest, 0..1 */
 function heartbeat(x: number) {
@@ -236,7 +237,9 @@ export const Mnemo3D = forwardRef<THREE.Group, Mnemo3DProps>(function Mnemo3D(
       sz.setX(i, h.size * glow);
       al.setX(i, h.alpha * open * (dim ? 0.4 : 1) * (h.bone === "core" ? 0.5 + 0.5 * p : 1));
     });
-    pos.needsUpdate = sz.needsUpdate = al.needsUpdate = true;
+    pos.needsUpdate = true;
+    sz.needsUpdate = true;
+    al.needsUpdate = true;
     const mat = rig.halos.material as THREE.ShaderMaterial;
     mat.uniforms.uScale!.value = (gl.getDrawingBufferSize(tmp.v2).y / (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2))) * tmp.s.x;
 
@@ -252,19 +255,29 @@ export const Mnemo3D = forwardRef<THREE.Group, Mnemo3DProps>(function Mnemo3D(
       tmp.f.set(0, 0, 1).applyQuaternion(tmp.qG).applyQuaternion(tmp.qP);
       tmp.qD.setFromUnitVectors(tmp.f, tmp.d);
       const angle = 2 * Math.acos(THREE.MathUtils.clamp(tmp.qD.w, -1, 1));
-      if (angle > MAX_LOOK) tmp.qD.slerp(new THREE.Quaternion(), 1 - MAX_LOOK / angle);
+      if (angle > MAX_LOOK) tmp.qD.slerp(STRAIGHT, 1 - MAX_LOOK / angle);
       target = tmp.q.copy(tmp.qD).multiply(restLook);
     }
     look.quaternion.slerp(target, reducedMotion ? 1 : 1 - Math.exp(-6 * dt));
   });
+
+  // pointer cursor while hovered; never left behind if she goes away under the pointer
+  const hovered = useRef(false);
+  const hover = (on: boolean) => {
+    hovered.current = on;
+    document.body.style.cursor = on ? "pointer" : "";
+  };
+  useEffect(() => () => {
+    if (hovered.current) document.body.style.cursor = "";
+  }, []);
 
   return (
     <group ref={root} {...group}>
       <primitive
         object={scene}
         onClick={onActivate}
-        onPointerOver={() => (document.body.style.cursor = "pointer")}
-        onPointerOut={() => (document.body.style.cursor = "")}
+        onPointerOver={() => hover(true)}
+        onPointerOut={() => hover(false)}
       />
     </group>
   );

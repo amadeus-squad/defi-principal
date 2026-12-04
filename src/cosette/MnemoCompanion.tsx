@@ -36,8 +36,23 @@ function talkSeconds(text: string) {
   return THREE.MathUtils.clamp(text.length * 0.055, 1.6, 5);
 }
 
+/** how fast she catches up with her spot (1/s): quicker from far away, and in first person */
+function followRate(gap: number, firstPerson: boolean) {
+  if (gap > 4) return 7;
+  return firstPerson ? 5 : 3.5;
+}
+
+/** the looping clip that fits what she is doing (one-shots are chosen elsewhere) */
+function pickClip(o: { celebrating: boolean; pointing: boolean; talking: boolean; napping: boolean; inVehicle: boolean }): MnemoClip {
+  if (o.celebrating) return "celebrate";
+  if (o.pointing) return "point";
+  if (o.talking) return "talk";
+  if (o.napping) return "sleep";
+  return o.inVehicle ? "think" : "idle";
+}
+
 /** A faded memory (grey) that Mnémo can relight once found (cyan). */
-function MemoryOrb({ pos, lit, reduced }: { pos: readonly [number, number, number]; lit: boolean; reduced: boolean }) {
+function MemoryOrb({ pos, lit, reduced }: Readonly<{ pos: readonly [number, number, number]; lit: boolean; reduced: boolean }>) {
   const ref = useRef<THREE.Group>(null!);
   const seed = useMemo(() => Math.random() * 10, []);
   useFrame(({ clock }) => {
@@ -61,7 +76,7 @@ function MemoryOrb({ pos, lit, reduced }: { pos: readonly [number, number, numbe
   );
 }
 
-function SpeechBubble({ y }: { y: number }) {
+function SpeechBubble({ y }: Readonly<{ y: number }>) {
   const bubble = useMnemoStore((s) => s.bubble);
   const dismiss = useMnemoStore((s) => s.dismiss);
   if (!bubble) return null;
@@ -123,6 +138,8 @@ export function MnemoCompanion() {
     fallMin: 0,
     fastFor: 0,
     wasSpeaking: false,
+    /** delayed lines (the « how to » tip): cleared if she leaves the scene first */
+    timers: [] as ReturnType<typeof setTimeout>[],
   });
   const tricks = useFlight(flight, CENTRE * scale, reduced);
 
@@ -139,13 +156,26 @@ export function MnemoCompanion() {
     setReplay((n) => n + 1); // restarts even if it is the same clip as before
   }, []);
 
+  const sayLater = useCallback((ms: number) => {
+    s.current.timers.push(setTimeout(() => useMnemoStore.getState().say(LINES.howto), ms));
+  }, []);
+  useEffect(() => {
+    const cur = s.current;
+    return () => {
+      cur.timers.forEach(clearTimeout);
+      cur.timers = [];
+    };
+  }, []);
+
   // dev only: a handle for the Playwright checks
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    (window as unknown as { __mnemo?: unknown }).__mnemo = { bus: playerBus, store: useMnemoStore, clip: () => s.current.clip, pos: () => group.current?.position.toArray(),
+    const w = window as unknown as { __mnemo?: unknown };
+    w.__mnemo = { bus: playerBus, store: useMnemoStore, clip: () => s.current.clip, pos: () => group.current?.position.toArray(),
       flip: () => { const r = flight.current?.rotation; return r ? Math.max(Math.abs(r.x), Math.abs(r.y), Math.abs(r.z)) : 0; },
       cam: () => { const d = new THREE.Vector3(); camera.getWorldDirection(d); return { p: camera.position.toArray(), d: d.toArray() }; },
       heroVisible: () => scene.getObjectByName("Mannequin")?.visible ?? null };
+    return () => { delete w.__mnemo; };
   }, [camera, scene]);
 
   // first person by default (V switches); drei's CameraControls is the default controls
@@ -241,7 +271,7 @@ export function MnemoCompanion() {
         st.say(LINES.wake, false);
         cur.talkUntil = now + talkSeconds(LINES.wake.text);
         cur.lastHint = now + 6; // first tip comes a little later
-        setTimeout(() => useMnemoStore.getState().say(LINES.howto), 9000);
+        sayLater(9000);
       }
       if (lookAt) setLookAt(null);
       return;
@@ -251,7 +281,7 @@ export function MnemoCompanion() {
       cur.greeted = true;
       st.say(LINES.hello, false);
       cur.lastHint = now + 10;
-      setTimeout(() => useMnemoStore.getState().say(LINES.howto), 11000);
+      sayLater(11000);
     }
 
     // ---------------- following the hero
@@ -290,7 +320,7 @@ export function MnemoCompanion() {
       cur.teleporting = true;
       play("disappear");
     } else if (!cur.teleporting) {
-      const k = reduced ? 1 : 1 - Math.exp(-(gap > 4 ? 7 : firstPerson ? 5 : 3.5) * dt);
+      const k = reduced ? 1 : 1 - Math.exp(-followRate(gap, firstPerson) * dt);
       g.position.lerp(cur.target, k);
     }
 
@@ -398,14 +428,13 @@ export function MnemoCompanion() {
 
     // clip choice (one-shots finish first)
     if (!cur.oneShot) {
-      const next: MnemoClip =
-        now < cur.celebrateUntil ? "celebrate"
-          : pointing ? "point"
-            : now < cur.talkUntil ? "talk"
-              : cur.napping ? "sleep"
-                : inVehicle ? "think"
-                  : "idle";
-      setClip(next);
+      setClip(pickClip({
+        celebrating: now < cur.celebrateUntil,
+        pointing,
+        talking: now < cur.talkUntil,
+        napping: cur.napping,
+        inVehicle,
+      }));
     }
 
     // head: towards the camera while speaking, else towards the hero
@@ -417,7 +446,7 @@ export function MnemoCompanion() {
   return (
     <>
       {MEMORY_SPOTS.map((p, i) =>
-        collected[i] ? null : <MemoryOrb key={i} pos={p} lit={phase === "following"} reduced={reduced} />,
+        collected[i] ? null : <MemoryOrb key={p.join(",")} pos={p} lit={phase === "following"} reduced={reduced} />,
       )}
       <group ref={group}>
         <group ref={flight} position={[0, CENTRE * scale, 0]}>
