@@ -156,7 +156,7 @@ export default function Landing({ onEnter = '/src/navigation/preview.html#/' }: 
         <div className="stage">
           <div className="sin">
             <div className="halo" aria-hidden="true" />
-            <canvas ref={canvasRef} aria-hidden="true" />
+            <canvas ref={canvasRef} />
             <svg viewBox="0 0 1100 400" role="img" aria-label="Frise de 2006 à 2046 : un tracé orange pour le passé, un tracé bleu pointillé pour les années prospectives">
               <line x1="550" y1="62" x2="550" y2="392" stroke="var(--mute)" strokeOpacity=".6" />
               <text className="lbl" x="550" y="52" textAnchor="middle" fill="var(--ink)">2026 · PRÉSENT</text>
