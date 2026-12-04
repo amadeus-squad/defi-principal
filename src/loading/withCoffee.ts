@@ -1,4 +1,5 @@
 import { LithaLoader, type LithaLoaderOptions } from '@brahimelghalawi/litha-coffee-loader'
+import './coffee.css'
 
 /** Messages shown on the coffee machine's screen while each 3D scene loads. */
 export const COFFEE_MESSAGES = {
