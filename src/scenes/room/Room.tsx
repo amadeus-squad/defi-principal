@@ -55,6 +55,7 @@ export function Room({
       countries: a.countries.map(countryName).join(' · '),
       domain: categoryLabels[a.category],
       image: a.image.src,
+      detailImage: a.image.detailSrc,
     })
   }
   const select = useRef(openRecord)

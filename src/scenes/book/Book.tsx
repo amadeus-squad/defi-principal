@@ -13,6 +13,7 @@ export interface BookItem {
   countries?: string
   domain?: string
   image?: string
+  detailImage?: string
 }
 
 export function Book({ item, onClose }: { item: BookItem; onClose: () => void }) {

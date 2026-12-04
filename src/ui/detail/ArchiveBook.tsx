@@ -32,6 +32,7 @@ export function ArchiveBook({
 }: BookProps) {
   const [page, setPage] = useState(0)
   const [failedSource, setFailedSource] = useState<string | null>(null)
+  const [failedDetail, setFailedDetail] = useState<string | null>(null)
   const chapterHeading = useRef<HTMLHeadingElement>(null)
   const previousPage = useRef(page)
   const chapter = chapters[page]
@@ -84,6 +85,22 @@ export function ArchiveBook({
               {achievement.image.credit} · {achievement.image.license}
             </figcaption>
           </figure>
+          {achievement.image.detailSrc && (
+            <figure className="archive-plate archive-plate--detail">
+              {failedDetail === achievement.image.detailSrc ? (
+                <div className="archive-plate__fallback" role="img" aria-label={`${achievement.image.alt} — détail`}>
+                  {achievement.image.alt}
+                </div>
+              ) : (
+                <img
+                  src={achievement.image.detailSrc}
+                  alt={`${achievement.image.alt} — détail`}
+                  onError={() => setFailedDetail(achievement.image.detailSrc ?? null)}
+                />
+              )}
+              <figcaption>Détail · {achievement.image.credit}</figcaption>
+            </figure>
+          )}
 
           {achievement.relatedAchievements.length > 0 && (
             <section className="archive-related">

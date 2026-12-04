@@ -988,7 +988,8 @@ export function mountBook(container, options = {}) {
     await Promise.race([fonts, new Promise((resolve) => setTimeout(resolve, 1800))]);
 
     const imgUrl = item.image || '/images/discovery/image1.jpg';
-    const [image1, image2] = await Promise.all([loadImage(imgUrl), loadImage(imgUrl)]);
+    const detailUrl = item.detailImage || item.image || '/images/discovery/image1.jpg';
+    const [image1, image2] = await Promise.all([loadImage(imgUrl), loadImage(detailUrl)]);
     FIGURES[0].loadedImage = image1;
     FIGURES[1].loadedImage = image2;
 
