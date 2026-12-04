@@ -13,6 +13,7 @@ const scenes = vi.hoisted(() => ({
   mountScene: vi.fn(),
 }))
 
+vi.mock('../src/cosette/JourneyModel', () => ({ default: () => <canvas data-cosette-model /> }))
 vi.mock('../src/scenes/gate/portalScene', () => ({ mountScene: scenes.mountScene }))
 vi.mock('../src/scenes/gate/revealScene', () => ({ mountScene: scenes.mountScene }))
 
@@ -294,6 +295,7 @@ test('the discovery button keeps its focus when skipping to the 2046 finale and 
   // The reveal step is a visible "Interagir" button, still the one forward button.
   const forward = action()
   expect(forward.textContent).toContain('Interagir')
+  expect(host.querySelector('figcaption')?.textContent).toContain('« Interagir »')
   expect(forward.type).toBe('button')
   expect(host.querySelectorAll('.museum-discovery__action')).toHaveLength(1)
   await act(() => action().click())
@@ -304,6 +306,7 @@ test('the discovery button keeps its focus when skipping to the 2046 finale and 
     window.dispatchEvent(new Event('museum:discovery-revealed'))
   })
   expect(action().textContent).toContain('Passer')
+  expect(host.querySelector('figcaption')?.textContent).toContain('« Passer »')
   expect(document.activeElement).toBe(action())
   await act(() => action().click())
   expect(heard).toEqual(['museum:discovery-reveal', 'museum:discovery-skip'])
@@ -311,6 +314,7 @@ test('the discovery button keeps its focus when skipping to the 2046 finale and 
   await act(() => { window.dispatchEvent(new Event('museum:discovery-sequence-ready')) })
   expect(action()).toBe(forward)
   expect(action().textContent).toContain('Continuer')
+  expect(host.querySelector('figcaption')?.textContent).toContain('« Continuer »')
   expect(host.textContent).toContain('Les archives de 2027 à 2046 sont révélées.')
   await act(() => action().click())
   expect(heard).toEqual(eventTypes)
@@ -332,4 +336,20 @@ test('clicking the blue orb opens the maps, and leaving the discovery stops list
   await act(() => root.render(null))
   window.dispatchEvent(new Event('museum:discovery-go-maps'))
   expect(props.onRevealFuture).toHaveBeenCalledOnce()
+})
+
+test('Cosette appears at the gate, with an introduction even without WebGL', async () => {
+  await act(() => root.render(<Gate mode="full" onExplore={vi.fn()} />))
+  await vi.waitFor(() => expect(host.querySelector('[data-cosette-model]')).not.toBeNull())
+  expect(host.querySelector('figcaption')?.textContent).toContain('Cosette')
+
+  const model = host.querySelector<HTMLElement>('.journey-cosette__model')!
+  window.dispatchEvent(new MouseEvent('pointermove', { clientX: window.innerWidth, clientY: 0 }))
+  expect(model.style.getPropertyValue('--cosette-pointer-x')).toBe('24px')
+  expect(model.style.getPropertyValue('--cosette-pointer-y')).toBe('-14px')
+
+  vi.stubGlobal('WebGL2RenderingContext', undefined)
+  await act(() => root.render(<Gate mode="text" onExplore={vi.fn()} />))
+  expect(host.querySelector('[data-cosette-model]')).toBeNull()
+  expect(host.querySelector('figcaption')?.textContent).toContain('Cosette')
 })
