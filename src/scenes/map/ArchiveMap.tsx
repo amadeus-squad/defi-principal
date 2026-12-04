@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentProps, KeyboardEvent } from 'react'
 import { NavLink } from 'react-router-dom'
-import { filterKinds } from '../../app/contracts'
 import type { FilterKind } from '../../app/contracts'
 import { mapPath } from '../../app/paths'
 import type { MuseumScreens } from '../../app/screens'
@@ -17,6 +16,9 @@ const mapNames: Record<FilterKind, string> = {
   pays: 'Monde',
   categorie: 'Domaines',
 }
+
+/** Only the time map is offered for now; the world and theme maps stay reachable by URL. */
+const tabs: readonly FilterKind[] = ['annee']
 
 const mapTitles: Record<FilterKind, string> = {
   annee: 'Chronologie',
@@ -129,7 +131,7 @@ export function ArchiveMap({
           </div>
         </div>
         <nav className="fmap__tabs" aria-label="Explorer les archives">
-          {filterKinds.map((filter) => (
+          {tabs.map((filter) => (
             <NavLink key={filter} to={mapPath(filter)} end>{mapNames[filter]}</NavLink>
           ))}
         </nav>

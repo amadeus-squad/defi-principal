@@ -512,7 +512,7 @@ test('clicking the orb replaces it with nine archive cards that fade in with the
   // Cards appear one after another, then settle at a slightly translucent rest.
   runFrames(1000)
   expect(cards[0].material.opacity).toBe(0)
-  runFrames(1600)
+  runFrames(1300)
   expect(cards[0].material.opacity).toBeCloseTo(0.5 * 0.88)
   expect(cards[8].material.opacity).toBe(0)
   expect(Number(captions[0].style.opacity)).toBeCloseTo(cards[0].material.opacity)
@@ -738,9 +738,9 @@ test('the cards enter one after another, each a beat after the previous one', ()
   const { mounted, scene } = revealCards()
   const cards = cardsOf(scene)
 
-  // The orb was clicked at 1 s; card i starts fading in at 1 + 0.85 i s.
+  // The orb was clicked at 1 s; card i starts a 0.6 s fade-in at 1 + 0.35 i s.
   cards.forEach((card, index) => {
-    runFrames((1 + index * 0.85 + 0.6) * 1000)
+    runFrames((1 + index * 0.35 + 0.3) * 1000)
     expect(card.material.opacity).toBeCloseTo(0.5 * 0.88)
     for (const later of cards.slice(index + 1)) expect(later.material.opacity).toBe(0)
   })
@@ -752,17 +752,17 @@ test('once every card is in, the years 2027 to 2046 light up one by one before C
   const ready = listen('museum:discovery-sequence-ready')
   const { mounted } = revealCards()
 
-  // The last card (born at 7.8 s) is not fully in yet.
-  runFrames(8900)
+  // The last card (born at 3.8 s) is not fully in yet.
+  runFrames(4300)
   expect(shownYears()).toEqual([])
   // Every card is in: the first year waits a short beat.
-  runFrames(9100)
-  runFrames(9400)
+  runFrames(4500)
+  runFrames(4800)
   expect(shownYears()).toEqual([])
 
   const years = ['2027', '2029', '2031', '2033', '2035', '2038', '2041', '2044', '2046']
   years.forEach((_, index) => {
-    const time = 9500 + index * 600
+    const time = 4900 + index * 600
     runFrames(time)
     expect(shownYears()).toEqual(years.slice(0, index + 1))
     // Between two beats nothing new appears.
@@ -773,9 +773,9 @@ test('once every card is in, the years 2027 to 2046 light up one by one before C
   })
   expect(ready.heard).not.toHaveBeenCalled()
 
-  runFrames(14400)
+  runFrames(9800)
   expect(ready.heard).toHaveBeenCalledOnce()
-  runFrames(14500)
+  runFrames(9900)
   runFrames(20000)
   expect(ready.heard).toHaveBeenCalledOnce()
   ready.stop()

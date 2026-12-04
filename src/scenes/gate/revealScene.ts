@@ -156,8 +156,8 @@ function groundTexture() {
 }
 
 /** Seconds between two cards entering, then between two years lighting up. */
-const CARD_STAGGER = 0.85
-const CARD_FADE = 1.2
+const CARD_STAGGER = 0.35
+const CARD_FADE = 0.6
 const FIRST_YEAR_DELAY = 0.35
 const YEAR_STAGGER = 0.55
 const BLUE_ORB = 0x7fdcff
