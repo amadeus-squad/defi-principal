@@ -438,18 +438,6 @@
 .museum-discovery__card-close:hover { background: rgba(91, 182, 208, 0.12); }
 .museum-discovery__card--hist .museum-discovery__card-close:hover { background: rgba(226, 96, 58, 0.12); }
 
-/* The reveal button stays out of sight until a keyboard reaches it. */
-.museum-discovery .museum-discovery__reveal:not(:focus) {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  min-block-size: 0;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 
 /* Card years light up one by one once every card is in. */
 .museum-discovery__label .year {

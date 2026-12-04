@@ -16,7 +16,7 @@ type Step = 'archives' | 'reveal' | 'continue'
 const STEPS: Record<Step, { label: string; className: string; status: string }> = {
   archives: { label: 'Accéder aux archives', className: 'museum-nav__action museum-discovery__action', status: '' },
   // Pointer users click the orb; this button gives keyboards and screen readers the same reveal.
-  reveal: { label: 'Révéler les archives', className: 'museum-nav__action museum-discovery__action museum-discovery__reveal', status: '' },
+  reveal: { label: 'Interagir', className: 'museum-nav__action museum-discovery__action', status: '' },
   continue: { label: 'Continuer', className: 'museum-nav__action museum-discovery__action', status: 'Les archives de 2027 à 2046 sont révélées.' },
 }
 
