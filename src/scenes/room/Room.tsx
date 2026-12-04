@@ -4,6 +4,7 @@ import type { MuseumScreens } from '../../app/screens'
 import { NavigationHeading } from '../../navigation/NavigationHeading'
 import { navigationGroups } from '../../navigation/groups'
 import { categoryLabels, countryName, interfaceLabels as labels } from '../../i18n/fr/interface'
+import { Book, type BookItem } from '../book/Book'
 import type { MountedSphereRoom, RoomItem } from './sphereRoom'
 import './room.css'
 
@@ -21,7 +22,8 @@ export function Room({
     () => navigationGroups(filter.kind, achievements).find(({ value }) => value === filter.value)?.label ?? filter.value,
     [filter.kind, filter.value, achievements],
   )
-  const recordAction = onOpenBook ? 'Ouvrir le livre' : 'Ouvrir la fiche'
+  const [bookItem, setBookItem] = useState<BookItem | null>(null)
+  const recordAction = 'Lire le livre'
   const items = useMemo(() => achievements.map((item): RoomItem => {
     const prospective = item.kind === 'prospective'
     return {
@@ -40,11 +42,24 @@ export function Room({
       status: prospective ? 'Prospectif' : 'Archivé',
       image: item.image.src,
     }
-  }), [achievements, recordAction])
-  const openRecord = onOpenBook ?? onSelect
+  }), [achievements])
+  const openRecord = (id: string) => {
+    const a = achievements.find((item) => item.id === id)
+    if (!a) return
+    setBookItem({
+      title: a.title,
+      year: a.year,
+      kind: a.kind,
+      summary: a.summary,
+      impact: a.story.humanImpact,
+      countries: a.countries.map(countryName).join(' · '),
+      domain: categoryLabels[a.category],
+      image: a.image.src,
+    })
+  }
   const select = useRef(openRecord)
   useEffect(() => { select.current = openRecord }, [openRecord])
-  const canSelect = openRecord !== undefined
+  const canSelect = true
   const stage = useRef<HTMLDivElement>(null)
   const room = useRef<MountedSphereRoom>(undefined)
   const [live, setLive] = useState(false)
@@ -104,6 +119,7 @@ export function Room({
           Vue libre
         </button>
       )}
+      {bookItem && <Book item={bookItem} onClose={() => setBookItem(null)} />}
     </main>
   )
 }
