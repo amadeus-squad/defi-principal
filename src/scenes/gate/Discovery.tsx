@@ -12,7 +12,7 @@ export function Discovery({
   mode,
   revealing,
   onStartRevelation,
-  onRevealFuture: _onRevealFuture,
+  onRevealFuture,
 }: ComponentProps<MuseumScreens['Discovery']>) {
   const [selected, setSelected] = useState<DiscoveryCard | null>(null)
   const [sequenceReady, setSequenceReady] = useState(false)
@@ -40,6 +40,12 @@ export function Discovery({
     window.addEventListener('museum:discovery-sequence-ready', onReady)
     return () => window.removeEventListener('museum:discovery-sequence-ready', onReady)
   }, [])
+
+  useEffect(() => {
+    const goMaps = () => onRevealFuture()
+    window.addEventListener('museum:discovery-go-maps', goMaps)
+    return () => window.removeEventListener('museum:discovery-go-maps', goMaps)
+  }, [onRevealFuture])
 
   const startFinale = () => {
     setSequenceReady(false)
@@ -77,7 +83,7 @@ export function Discovery({
 
       {finale && (
         <div className="museum-discovery__finale" aria-live="polite">
-          <p className="museum-discovery__finale-text">Today 10/11/2046</p>
+          <p className="museum-discovery__finale-text">Aujourd&apos;hui 10/11/2046</p>
         </div>
       )}
 

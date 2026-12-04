@@ -316,13 +316,9 @@ export function mountScene(
           const pulse = 1.15 + Math.sin(seconds * (blueOrb ? 1.8 : 1.1)) * 0.15
           orb.scale.setScalar(pulse)
 
-          if (!revealed) {
-            raycaster.setFromCamera(pointer, camera)
-            const hit = raycaster.intersectObject(orb)
-            host.style.cursor = hit.length > 0 ? 'pointer' : ''
-          } else {
-            host.style.cursor = ''
-          }
+          raycaster.setFromCamera(pointer, camera)
+          const hit = raycaster.intersectObject(orb)
+          host.style.cursor = hit.length > 0 ? 'pointer' : ''
           return
         }
 
@@ -389,6 +385,10 @@ export function mountScene(
         raycaster.setFromCamera(ndc, camera)
         if (!revealed) {
           if (raycaster.intersectObject(orb).length > 0) spawnCards(performance.now() / 1000)
+          return
+        }
+        if (blueOrb) {
+          if (raycaster.intersectObject(orb).length > 0) window.dispatchEvent(new Event('museum:discovery-go-maps'))
           return
         }
         if (paused || finaleStarted) return
