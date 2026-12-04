@@ -57,7 +57,6 @@ function cardLabel(data: DiscoveryCard) {
   status.textContent = data.future ? 'Scénario prospectif' : 'Historique'
   const year = document.createElement('span')
   year.className = 'year'
-  year.style.cssText = 'opacity:0;transition:opacity .5s,transform .5s;transform:translateY(4px);display:inline-block'
   year.textContent = String(data.year)
   meta.append(dot, year, status)
   const title = document.createElement('div')
@@ -156,12 +155,19 @@ function groundTexture() {
   return texture
 }
 
+/** Seconds between two cards entering, then between two years lighting up. */
+const CARD_STAGGER = 0.85
+const CARD_FADE = 1.2
+const FIRST_YEAR_DELAY = 0.35
+const YEAR_STAGGER = 0.55
+const BLUE_ORB = 0x7fdcff
+
 export function mountScene(
   host: HTMLDivElement,
   interactive: boolean,
   options?: { onCardSelect?: (card: DiscoveryCard) => void },
 ) {
-  return mountCursorScene(host, interactive, () => {
+  return mountCursorScene(host, interactive, (requestDraw) => {
     const texture = groundTexture()
     const ground = new Mesh(
       new PlaneGeometry(worldSize, worldSize),
@@ -217,8 +223,30 @@ export function mountScene(
     let finaleStarted = false
     let blueOrb = false
 
+    const stillMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
     const resume = () => { paused = false }
     window.addEventListener('museum:discovery-resume', resume)
+
+    /** Removes a card from the scene and frees its GPU and DOM resources. */
+    function disposeCard(card: CardEntry) {
+      scene.remove(card.mesh)
+      card.mesh.geometry.dispose()
+      card.mesh.material.map?.dispose()
+      card.mesh.material.dispose()
+      card.edge.geometry.dispose()
+      card.edge.material.dispose()
+      card.el.remove()
+    }
+
+    function showYear(card: CardEntry) {
+      card.yearEl.classList.add('is-shown')
+    }
+
+    function announceReady() {
+      sequenceReadyFired = true
+      window.dispatchEvent(new Event('museum:discovery-sequence-ready'))
+    }
 
     const onFinale = () => {
       if (finaleStarted) return
@@ -226,21 +254,15 @@ export function mountScene(
       paused = true
       hovered = null
       host.style.cursor = ''
-      for (const c of cards) {
-        scene.remove(c.mesh)
-        c.mesh.geometry.dispose()
-        c.mesh.material.map?.dispose()
-        c.mesh.material.dispose()
-        c.edge.geometry.dispose()
-        c.edge.material.dispose()
-        c.el.remove()
-      }
+      cards.forEach(disposeCard)
       cards = []
       blueOrb = true
-      orb.material.color.set(0x7fdcff)
+      orb.material.color.set(BLUE_ORB)
       orb.scale.setScalar(1)
       orb.position.set(0, orbBaseY, -13)
       scene.add(orb)
+      // A still scene has no loop: draw the blue orb now.
+      requestDraw()
     }
     window.addEventListener('museum:discovery-finale', onFinale)
 
@@ -270,12 +292,6 @@ export function mountScene(
       cards = CARD_DATA.map((data, index) => {
         const mat = new MeshBasicMaterial({ color: 0x888888, transparent: true, opacity: 0, fog: false })
         const mesh = new Mesh(new PlaneGeometry(3.4, 2.3), mat)
-        loader.load(data.image, (tex) => {
-          tex.colorSpace = SRGBColorSpace
-          mat.map = tex
-          mat.color.set(0xffffff)
-          mat.needsUpdate = true
-        })
         const edge = new LineSegments(
           new EdgesGeometry(new PlaneGeometry(3.52, 2.42)),
           new LineBasicMaterial({ color: 0x5bb6d0, transparent: true, opacity: 0.6 }),
@@ -283,10 +299,21 @@ export function mountScene(
         mesh.add(edge)
         mesh.position.set(0, 5.5, -12)
         scene.add(mesh)
+        loader.load(data.image, (tex) => {
+          // The card may be gone (finale, unmount) before its image arrives.
+          if (!mesh.parent) {
+            tex.dispose()
+            return
+          }
+          tex.colorSpace = SRGBColorSpace
+          mat.map = tex
+          mat.color.set(0xffffff)
+          mat.needsUpdate = true
+        })
 
         const el = cardLabel(data)
         labels.append(el)
-        const yearEl = el.querySelector('.year') as HTMLElement
+        const yearEl = el.querySelector<HTMLElement>('.year')!
 
         const z = -(9 + Math.random() * 5)
         return {
@@ -297,11 +324,11 @@ export function mountScene(
           vy: (Math.random() - 0.5) * 0.03,
           phase: Math.random() * Math.PI * 2,
           hover: 1,
-          born: seconds + index * 0.85,
+          born: seconds + index * CARD_STAGGER,
         }
       })
 
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (stillMotion()) {
         cards.forEach((c, index) => {
           const col = index % 3 - 1
           const row = Math.floor(index / 3) - 1
@@ -311,14 +338,47 @@ export function mountScene(
           c.mesh.position.set(col * 4.2, 5.5 + row * 3, -12)
           c.mesh.material.opacity = 0.88
           c.el.style.opacity = '0.88'
-          c.yearEl.style.opacity = '1'
-          c.yearEl.style.transform = 'none'
+          showYear(c)
           if (camRef) placeLabel(c, camRef, 1)
         })
         yearsShown = cards.length
-        sequenceReadyFired = true
-        window.dispatchEvent(new Event('museum:discovery-sequence-ready'))
+        announceReady()
       }
+    }
+
+    /** Lights the next year once every card is in, one at a time. */
+    function revealYears(seconds: number) {
+      const allAppeared = cards.length > 0 && cards.every((c) => seconds - c.born > CARD_FADE)
+      if (!allAppeared || sequenceReadyFired) return
+      if (yearsShown < cards.length) {
+        if (nextYearAt === 0) nextYearAt = seconds + FIRST_YEAR_DELAY
+        if (seconds < nextYearAt) return
+        showYear(cards[yearsShown])
+        yearsShown++
+        nextYearAt = seconds + YEAR_STAGGER
+        return
+      }
+      announceReady()
+    }
+
+    /** The orb hovers before the reveal; once blue, it also trembles and beats faster. */
+    function floatOrb(seconds: number) {
+      const shakeX = blueOrb ? Math.cos(seconds * 23) * 0.025 : 0
+      const shakeY = blueOrb ? Math.sin(seconds * 18) * 0.03 : 0
+      const beat = blueOrb ? 1.8 : 1.1
+      orb.position.set(shakeX, orbBaseY + Math.sin(seconds * 1.4) * 0.35 + shakeY, -13)
+      orb.scale.setScalar(1.15 + Math.sin(seconds * beat) * 0.15)
+    }
+
+    // Keyboard and assistive tech reveal the cards the same way an orb click does.
+    const onReveal = () => {
+      if (revealed) return
+      spawnCards(performance.now() / 1000)
+      requestDraw()
+    }
+    if (interactive) {
+      window.addEventListener('museum:discovery-reveal', onReveal)
+      window.dispatchEvent(new Event('museum:discovery-scene-ready'))
     }
 
     return {
@@ -329,41 +389,18 @@ export function mountScene(
         camRef = camera
 
         if (!revealed || blueOrb) {
-          const baseY = orbBaseY
-          const shake = blueOrb ? Math.sin(seconds * 18) * 0.03 : 0
-          const shakeX = blueOrb ? Math.cos(seconds * 23) * 0.025 : 0
-          orb.position.set(shakeX, baseY + Math.sin(seconds * 1.4) * 0.35 + shake, -13)
-          const pulse = 1.15 + Math.sin(seconds * (blueOrb ? 1.8 : 1.1)) * 0.15
-          orb.scale.setScalar(pulse)
-
+          floatOrb(seconds)
+          let pointing = false
           if (!revealed) {
             raycaster.setFromCamera(pointer, camera)
-            const hit = raycaster.intersectObject(orb)
-            host.style.cursor = hit.length > 0 ? 'pointer' : ''
-          } else {
-            host.style.cursor = ''
+            pointing = raycaster.intersectObject(orb).length > 0
           }
+          host.style.cursor = pointing ? 'pointer' : ''
           return
         }
 
         const tanH = Math.tan((camera.fov * Math.PI / 180) / 2)
-        const allAppeared = cards.length > 0 && cards.every((c) => seconds - c.born > 1.2)
-
-        if (allAppeared && yearsShown < cards.length) {
-          if (nextYearAt === 0) nextYearAt = seconds + 0.35
-          if (seconds >= nextYearAt) {
-            const c = cards[yearsShown]
-            c.yearEl.style.opacity = '1'
-            c.yearEl.style.transform = 'none'
-            yearsShown++
-            nextYearAt = seconds + 0.55
-          }
-        }
-
-        if (allAppeared && yearsShown === cards.length && !sequenceReadyFired) {
-          sequenceReadyFired = true
-          window.dispatchEvent(new Event('museum:discovery-sequence-ready'))
-        }
+        revealYears(seconds)
 
         for (const c of cards) {
           const dist = -c.z
@@ -388,7 +425,7 @@ export function mountScene(
           const target = c === hovered ? 1.06 : 1
           c.hover += (target - c.hover) * 0.15
           c.mesh.scale.setScalar(c.hover)
-          c.mesh.material.opacity = Math.min(1, Math.max(0, (seconds - c.born) / 1.2)) * (c === hovered ? 1 : 0.88)
+          c.mesh.material.opacity = Math.min(1, Math.max(0, (seconds - c.born) / CARD_FADE)) * (c === hovered ? 1 : 0.88)
 
           placeLabel(c, camera, Math.min(1.2, 11 / dist))
           c.el.style.opacity = String(c.mesh.material.opacity)
@@ -416,20 +453,15 @@ export function mountScene(
       dispose() {
         window.removeEventListener('museum:discovery-resume', resume)
         window.removeEventListener('museum:discovery-finale', onFinale)
+        window.removeEventListener('museum:discovery-reveal', onReveal)
         labels.remove()
         ground.geometry.dispose()
         ground.material.dispose()
         texture.dispose()
         orb.geometry.dispose()
         orb.material.dispose()
-        for (const c of cards) {
-          c.mesh.geometry.dispose()
-          c.mesh.material.map?.dispose()
-          c.mesh.material.dispose()
-          c.edge.geometry.dispose()
-          c.edge.material.dispose()
-          c.el.remove()
-        }
+        cards.forEach(disposeCard)
+        cards = []
       },
     }
   })

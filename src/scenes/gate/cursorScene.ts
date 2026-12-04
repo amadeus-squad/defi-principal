@@ -37,15 +37,20 @@ export interface MountedCursorScene {
 export function mountCursorScene(
   host: HTMLDivElement,
   interactive: boolean,
-  createScene: () => CursorScene,
+  createScene: (requestDraw: () => void) => CursorScene,
 ): MountedCursorScene | undefined {
   const canvas = document.createElement('canvas')
   canvas.setAttribute('aria-hidden', 'true')
   const context = canvas.getContext('webgl2', { alpha: false, antialias: true })
   if (!context) return
 
+  let frame: number | null = null
+  let previousTime = 0
+  let available = true
+  let entryAt: number | undefined
+
   const renderer = new WebGLRenderer({ canvas, context, antialias: true })
-  const { scene, view, entrance, animate, onClick, dispose, resize: resizeScene } = createScene()
+  const { scene, view, entrance, animate, onClick, dispose, resize: resizeScene } = createScene(requestDraw)
   const camera = new PerspectiveCamera(view.desktopFov, 1, 0.1, view.far ?? 60)
   camera.rotation.order = 'YXZ'
   const target = new Vector2()
@@ -53,10 +58,6 @@ export function mountCursorScene(
   const pointerNdc = new Vector2(9, 9)
   const input = host.closest('main') ?? host.parentElement ?? host
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-  let frame: number | null = null
-  let previousTime = 0
-  let available = true
-  let entryAt: number | undefined
 
   function requestDraw() {
     if (frame === null && available) frame = requestAnimationFrame(draw)
